@@ -1072,7 +1072,9 @@ const S = {
   cidade: "",
   objetivo: "",
   abrangencia: "serra",
-  budgetIdx: 9,
+  budgetIdx: 7,          // R$ 3.000 de partida
+  verbaLivre: null,      // quando ele digita "outro valor"
+  verbaTexto: "",        // texto cru do campo "outro valor"
   prazo: 3,
   inicio: "",
   contato: { nome: "", whatsapp: "", email: "" },
@@ -1085,7 +1087,13 @@ const S = {
   _erroEmissora: false,
   _erroCanal: false
 };
-const VERBAS = [1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000, 10000, 12000, 15000, 20000, 25000, 30000, 40000, 50000, 60000, 80000, 100000, 150000];
+/* valor GLOBAL mensal do plano — é o único valor que o anunciante vê e escolhe */
+const VERBAS = [800, 1000, 1200, 1500, 1800, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000];
+const VERBA_MIN = 800, VERBA_MAX = 8000;
+
+function verbaAtual() {
+  return (S.verbaLivre && S.verbaLivre >= VERBA_MIN) ? S.verbaLivre : VERBAS[S.budgetIdx];
+}
 
 function ir(rota, dados) {
   if (dados) Object.assign(S, dados);
@@ -1098,9 +1106,9 @@ function ir(rota, dados) {
    HOME
    ========================================================= */
 function viewHome() {
-  const demo = planejar({ budget: 12000, abrangencia: "serra", objetivo: "venda", prazo: 3 });
+  const demo = planejar({ budget: 3000, abrangencia: "serra", objetivo: "venda", prazo: 3 });
   const bars = Object.keys(demo.dist).map(c => `<i style="background:${CANAL_COR[c]};width:${(demo.dist[c] / demo.verba * 100).toFixed(2)}%"></i>`).join("");
-  const rows = Object.keys(demo.dist).map(c => `<div class="pv-row"><span>${CANAL_NOME[c]}</span><b class="tnum">${brl(demo.dist[c])}</b></div>`).join("");
+  const rows = Object.keys(demo.dist).map(c => `<div class="pv-row"><span>${CANAL_NOME[c]}</span><b class="tnum">${(demo.dist[c] / demo.verba * 100).toFixed(0)}%</b></div>`).join("");
 
   return `
   <section class="hero">
@@ -1190,13 +1198,13 @@ function viewHome() {
 const PASSOS = ["Negócio", "Objetivo", "Região", "Canais", "Rádio e LED", "Verba", "Contato"];
 
 function side() {
-  const verba = VERBAS[S.budgetIdx];
+  const verba = verbaAtual();
   const pra = ESCOPOS[S.abrangencia];
   const obj = OBJETIVOS.find(o => o.id === S.objetivo);
   const p = S.objetivo ? planejar({ budget: verba, abrangencia: S.abrangencia, objetivo: S.objetivo, prazo: S.prazo, emissoras: S.emissoras, programas: S.programas, canais: S.canais }) : null;
   const mix = p ? p.dist : null;
   const bars = mix ? Object.keys(mix).map(c => `<i style="background:${CANAL_COR[c]};width:${(mix[c] / verba * 100).toFixed(2)}%"></i>`).join("") : "";
-  const list = mix ? Object.keys(mix).map(c => `<div class="mixitem"><i style="background:${CANAL_COR[c]}"></i>${CANAL_NOME[c]}<b class="tnum">${brl(mix[c])}</b></div>`).join("") : "";
+  const list = mix ? Object.keys(mix).map(c => `<div class="mixitem"><i style="background:${CANAL_COR[c]}"></i>${CANAL_NOME[c]}<b class="tnum">${(mix[c] / verba * 100).toFixed(0)}%</b></div>`).join("") : "";
   return `
   <aside class="side" id="sideBox">
     <span class="kicker">Seu plano agora</span>
@@ -1206,10 +1214,10 @@ function side() {
       <div class="side-row"><span>Objetivo</span><b>${obj ? obj.nome : "—"}</b></div>
       <div class="side-row"><span>Alcance estimado</span><b class="tnum">${p ? num(p.alcance) : "—"}</b></div>
       <div class="side-row"><span>Frequência média</span><b class="tnum">${p ? p.frequencia.toFixed(1) + "×" : "—"}</b></div>
-      <div class="side-row"><span>CPM</span><b class="tnum">${p ? brl2(p.cpm) : "—"}</b></div>
+      <div class="side-row"><span>Impactos</span><b class="tnum">${p ? num(p.impressoes) : "—"}</b></div>
       ${p && p.dist.radio ? `<div class="side-row"><span>Rádios</span><b>${nomeEmissorasSelecionadas()}</b></div>` : ""}
       ${p && (p.dist.portal || p.dist.podcast || p.dist.social) ? `<div class="side-row"><span>Portal + podcast + redes</span><b class="tnum">${(p.pctDigital * 100).toFixed(1).replace(".", ",")}% <span style="color:#7E8BA0">(teto 15%)</span></b></div>` : ""}
-      ${p && p.dist.ooh ? `<div class="side-row"><span>Painéis de LED</span><b>${LED_PAINEIS[S.abrangencia] || 0} na região</b></div>` : ""}
+      ${p && p.dist.ooh ? `<div class="side-row"><span>Painel de LED</span><b>incluído</b></div>` : ""}
     </div>
     ${mix ? `<div class="side-mix"><div class="mixbar">${bars}</div><div class="mixlist">${list}</div></div>` : ""}
     <div class="side-foot">Estimativa de planejamento. O executivo confirma disponibilidade, peças e datas antes de qualquer contratação.</div>
@@ -1217,7 +1225,7 @@ function side() {
 }
 
 function nomeEmissorasSelecionadas() {
-  const ids = (S.emissoras && S.emissoras.length) ? S.emissoras : recomendadas(VERBAS[S.budgetIdx], S.abrangencia);
+  const ids = (S.emissoras && S.emissoras.length) ? S.emissoras : recomendadas(verbaAtual(), S.abrangencia);
   const nomes = EMISSORAS.filter(e => ids.indexOf(e.id) >= 0).map(e => e.slug);   // ordem do catálogo
   if (!nomes.length) return "automático";
   return nomes.length > 2 ? nomes.length + " emissoras" : nomes.join(" · ");
@@ -1356,7 +1364,7 @@ function paneCanais() {
 }
 
 function optsEmissora() {
-  const verba = VERBAS[S.budgetIdx];
+  const verba = verbaAtual();
   const rec = recomendadas(verba, S.abrangencia);
   const seg = S.segmento;
   const disp = emissorasDaRegiao(S.abrangencia);
@@ -1372,21 +1380,6 @@ function optsEmissora() {
   return `<div class="opts" id="emis" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${lista}</div>`;
 }
 
-function blocoLED() {
-  if (!(S.canais.length ? S.canais.indexOf("ooh") >= 0 : ESCOPOS[S.abrangencia].cob.ooh)) return "";
-  const leds = LED_PAINEIS[S.abrangencia] || 0;
-  return `<div class="field">
-    <label>Painel de LED</label>
-    <div class="led-box">
-      <div>
-        <b>${leds} painé${leds > 1 ? "is" : "l"} de LED em ${ESCOPOS[S.abrangencia].nome}</b>
-        <div class="note" style="margin-top:4px">Arte vertical 9:16. O plano compra painel-dia, no mínimo 7 dias.</div>
-      </div>
-      <span class="chip">incluído</span>
-    </div>
-  </div>`;
-}
-
 function optsPrograma() {
   const seg = S.segmento;
   const lista = programasDoSegmento(seg).filter(p => !S.emissoras.length || S.emissoras.indexOf(p.emissora_id) >= 0);
@@ -1397,7 +1390,7 @@ function optsPrograma() {
       const on = S.programas.indexOf(p.id) >= 0;
       return `<button type="button" class="opt ${on ? "on" : ""}" data-prog="${p.id}">
         <b>${esc(p.nome)}</b>
-        <small>${esc(e.nome)} · spot ${brl(p.preco)}</small>
+        <small>${esc(e.nome)}</small>
       </button>`;
     }).join("")}
   </div>`;
@@ -1421,7 +1414,6 @@ function paneRadios() {
       ${S._erroEmissora ? `<div style="color:#D64545;font-size:12.5px;font-weight:700;margin-top:8px">Escolha pelo menos uma rádio ou use a recomendação automática.</div>` : ""}
       <button type="button" class="btn btn-ghost btn-sm" data-emis-auto="1" style="margin-top:10px">Usar a recomendação automática</button>
     </div>` : ""}
-    ${blocoLED()}
     ${temRadio ? `<div class="field">
       <label>Programa (opcional)</label>
       <p style="font-size:12.5px;color:var(--muted);margin:-2px 0 10px">Programas do segmento <b>${esc((SEGMENTOS.find(x => x.id === S.segmento) || {}).nome || "—")}</b>. Sem escolha, o spot entra no horário de maior audiência.</p>
@@ -1436,21 +1428,32 @@ function paneRadios() {
 }
 
 function paneVerba() {
-  const verba = VERBAS[S.budgetIdx];
-  const fill = (S.budgetIdx / (VERBAS.length - 1)) * 100;
-  const presets = [3000, 6000, 12000, 25000, 50000];
+  const verba = verbaAtual();
+  const idx = Math.max(0, VERBAS.indexOf(verba));
+  const fill = (idx / (VERBAS.length - 1)) * 100;
+  const presets = [1000, 2000, 3000, 5000, 8000];
+  const livre = !!S.verbaLivre;
   return `
   <div class="pane on">
     <h2>Quanto você pode investir por mês?</h2>
-    <p class="sub">Valor de mídia. Sem taxa de agência, sem pegadinha. Dá para começar menor e crescer.</p>
+    <p class="sub">Um valor só, mensal, para o plano inteiro. De ${brl(VERBA_MIN)} a ${brl(VERBA_MAX)} — ou digite outro valor.</p>
     <div class="bud-big tnum">${brl(verba)}<small>/mês</small></div>
     <div class="bud-sub">Total do período: <b class="tnum">${brl(verba * S.prazo)}</b> em ${S.prazo} ${S.prazo > 1 ? "meses" : "mês"}</div>
-    <input id="bud" type="range" min="0" max="${VERBAS.length - 1}" step="1" value="${S.budgetIdx}" style="--fill:${fill}%" aria-label="Verba mensal">
-    <div class="bud-scale"><span>R$ 1,5 mil</span><span>R$ 12 mil</span><span>R$ 150 mil</span></div>
+    <input id="bud" type="range" min="${VERBA_MIN}" max="${VERBA_MAX}" step="100" value="${verba}" style="--fill:${((verba - VERBA_MIN) / (VERBA_MAX - VERBA_MIN)) * 100}%" aria-label="Investimento mensal">
+    <div class="bud-scale"><span>${brl(VERBA_MIN)}</span><span>${brl(4000)}</span><span>${brl(VERBA_MAX)}</span></div>
     <div class="presets">
-      ${presets.map(v => `<button type="button" class="preset ${VERBAS[S.budgetIdx] === v ? "on" : ""}" data-verba="${v}">${brl(v)}</button>`).join("")}
+      ${presets.map(v => `<button type="button" class="preset ${verba === v && !livre ? "on" : ""}" data-verba="${v}">${brl(v)}</button>`).join("")}
     </div>
-    <div class="field" style="margin-top:26px">
+    <div class="field" style="margin-top:18px">
+      <label>Outro valor (opcional)</label>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <input id="f-verba-livre" type="number" inputmode="numeric" min="${VERBA_MIN}" max="${VERBA_MAX}" step="50"
+               placeholder="Ex.: 2.700" value="${esc(S.verbaTexto || (livre ? verba : ""))}" style="max-width:190px">
+        ${livre ? `<button type="button" class="btn btn-ghost btn-sm" data-verba-limpar="1">usar a faixa</button>` : `<span class="note" style="margin:0">entre ${brl(VERBA_MIN)} e ${brl(VERBA_MAX)}</span>`}
+      </div>
+      ${S._erroVerba ? `<div style="color:#D64545;font-size:12.5px;font-weight:700;margin-top:8px">O valor precisa ficar entre ${brl(VERBA_MIN)} e ${brl(VERBA_MAX)}.</div>` : ""}
+    </div>
+    <div class="field" style="margin-top:22px">
       <label>Por quanto tempo</label>
       <div class="opts" style="grid-template-columns:repeat(4,1fr)" id="prazo">
         ${[1, 3, 6, 12].map(p => `<button type="button" class="opt no-check ${S.prazo === p ? "on" : ""}" data-prazo="${p}"><b>${p} ${p > 1 ? "meses" : "mês"}</b></button>`).join("")}
@@ -1469,7 +1472,7 @@ function paneVerba() {
 }
 
 function paneContato() {
-  const verba = VERBAS[S.budgetIdx];
+  const verba = verbaAtual();
   return `
   <div class="pane on">
     <h2>Para quem o executivo liga?</h2>
@@ -1552,8 +1555,6 @@ function viewProposta() {
       <td><span class="chip" style="background:${CANAL_COR[i.canal]}18;color:${CANAL_COR[i.canal]};border-color:${CANAL_COR[i.canal]}40">${CANAL_NOME[i.canal]}</span></td>
       <td><b>${esc(i.produto)}</b>${i.obs ? `<div class="note" style="margin-top:2px">${esc(i.obs)}</div>` : ""}${i.emissora && i.emissora_id ? `<div class="note" style="margin-top:2px">${esc(i.emissora)}</div>` : ""}</td>
       <td class="r tnum" style="white-space:nowrap">${num(i.qtd)} <span style="color:var(--muted2);font-size:11px">${i.unidade}</span></td>
-      <td class="r tnum" style="white-space:nowrap">${brl(i.preco)}</td>
-      <td class="r tnum"><b>${brl(i.total)}</b></td>
     </tr>`).join("");
 
   const semanaBars = semanaDistribuicao(p).map((v, i) => `<div class="wk"><i style="height:${Math.max(8, v * 100)}%"></i><span>S${i + 1}</span></div>`).join("");
@@ -1596,7 +1597,7 @@ function viewProposta() {
         <div class="kpi"><span class="k">Investimento</span><b class="tnum">${brl(p.verba)}</b><small>por mês</small></div>
         <div class="kpi"><span class="k">Alcance estimado</span><b class="tnum">${num(p.alcance)}</b><small>pessoas por mês · ${(p.cobertura * 100).toFixed(0)}% da praça</small></div>
         <div class="kpi"><span class="k">Frequência</span><b class="tnum">${p.frequencia.toFixed(1)}×</b><small>contatos por pessoa</small></div>
-        <div class="kpi"><span class="k">CPM</span><b class="tnum">${brl2(p.cpm)}</b><small>custo por mil impactos</small></div>
+        <div class="kpi"><span class="k">Impactos</span><b class="tnum">${num(p.impressoes)}</b><small>total no mês</small></div>
       </div>
     </div>
 
@@ -1606,9 +1607,9 @@ function viewProposta() {
           <div class="box-h"><h3>Plano de mídia</h3><span class="chip">${p.itens.length} itens</span></div>
           <div class="tbl-scroll">
             <table class="tbl">
-              <thead><tr><th>Canal</th><th>Peça / entrega</th><th class="r">Qtd</th><th class="r">Unitário</th><th class="r">Total</th></tr></thead>
+              <thead><tr><th>Canal</th><th>O que está incluído</th><th class="r">Quantidade</th></tr></thead>
               <tbody>${linhas}</tbody>
-              <tfoot><tr><td colspan="2">Investimento mensal</td><td class="r"></td><td class="r"></td><td class="r tnum">${brl(p.verba)}</td></tr></tfoot>
+              <tfoot><tr><td colspan="2">Investimento mensal</td><td class="r tnum">${brl(p.verba)}</td></tr></tfoot>
             </table>
           </div>
         </div>
@@ -1618,7 +1619,7 @@ function viewProposta() {
           <div class="box-b">
             <div class="mixbar" style="height:12px">${mixBars}</div>
             <div class="mixlist" style="margin-top:14px">
-              ${canais.map(c => `<div class="mixitem"><i style="background:${CANAL_COR[c]}"></i>${CANAL_NOME[c]}<b class="tnum">${brl(p.dist[c])} · ${(p.dist[c] / p.verba * 100).toFixed(0)}%</b></div>`).join("")}
+              ${canais.map(c => `<div class="mixitem"><i style="background:${CANAL_COR[c]}"></i>${CANAL_NOME[c]}<b class="tnum">${(p.dist[c] / p.verba * 100).toFixed(0)}%</b></div>`).join("")}
             </div>
           </div>
         </div>
@@ -1645,11 +1646,9 @@ function viewProposta() {
             <div class="big tnum">${brl(p.verba)}</div>
             <div class="note" style="margin-top:6px">Total de ${brl(p.investimento_total)} em ${e.prazo} ${e.prazo > 1 ? "meses" : "mês"}.</div>
             <hr style="border:none;border-top:1px solid var(--line2);margin:14px 0">
-            <div class="mrow"><span>Alcance</span><b class="tnum">${num(p.alcance)}</b></div>
-            <div class="mrow"><span>Impactos</span><b class="tnum">${num(p.impressoes)}</b></div>
-            <div class="mrow"><span>Frequência</span><b class="tnum">${p.frequencia.toFixed(1)}×</b></div>
-            <div class="mrow"><span>CPM</span><b class="tnum">${brl2(p.cpm)}</b></div>
-            <div class="mrow"><span>Custo por pessoa alcançada</span><b class="tnum">${brl2(p.cpmAlcance)}</b></div>
+            <div class="mrow"><span>Período</span><b class="tnum">${e.prazo} ${e.prazo > 1 ? "meses" : "mês"}</b></div>
+            <div class="mrow"><span>Praça</span><b>${pra.curto}</b></div>
+            <div class="mrow"><span>Canais</span><b>${p.canais.length}</b></div>
           </div>
         </div>
         <div class="box pr-actions">
@@ -1687,7 +1686,6 @@ function viewAdmProgramas() {
     return `<tr>
       <td><b>${esc(p.nome)}</b><div class="note" style="margin-top:2px">${esc(e.nome)}</div></td>
       <td style="font-size:12px;color:var(--muted)">${esc(segs)}</td>
-      <td class="r tnum">${brl(p.preco)}</td>
       <td class="r">
         <button class="btn btn-ghost btn-sm" data-adm-prog="${esc(p.id)}">editar</button>
         <button class="btn btn-ghost btn-sm" data-prog-excluir="${esc(p.id)}">excluir</button>
@@ -1711,7 +1709,7 @@ function viewAdmProgramas() {
     </div>
 
     <div class="box"><div class="box-h"><h3>Programas cadastrados</h3><span class="chip">${lista.length} itens</span></div>
-      <div class="tbl-scroll"><table class="tbl"><thead><tr><th>Programa</th><th>Segmentos</th><th class="r">Spot 30″</th><th class="r">Ações</th></tr></thead><tbody>${linhas || '<tr><td colspan="4" class="empty">Nenhum programa.</td></tr>'}</tbody></table></div>
+      <div class="tbl-scroll"><table class="tbl"><thead><tr><th>Programa</th><th>Segmentos</th><th class="r">Ações</th></tr></thead><tbody>${linhas || '<tr><td colspan="3" class="empty">Nenhum programa.</td></tr>'}</tbody></table></div>
     </div>
 
     <div class="box"><div class="box-h"><h3>${S_ADM.editando ? "Editar programa" : "Novo programa"}</h3></div><div class="box-b">
@@ -1720,12 +1718,6 @@ function viewAdmProgramas() {
           <input id="adm-nome" type="text" placeholder="Ex.: Bom Dia Clube" value="${esc(S_ADM.novoNome)}"></div>
         <div class="field"><label>Emissora</label>
           <select id="adm-emis">${EMISSORAS.map(e => `<option value="${e.id}" ${S_ADM.novaEmissora === e.id ? "selected" : ""}>${e.nome}</option>`).join("")}</select></div>
-      </div>
-      <div class="f2">
-        <div class="field"><label>Preço do spot 30″ (R$)</label>
-          <input id="adm-preco" type="number" min="1" step="1" placeholder="78" value="${esc(S_ADM.novoPreco)}"></div>
-        <div class="field" style="display:flex;align-items:flex-end">
-          <div class="note">O rotativo continua sendo calculado pela tabela da emissora.</div></div>
       </div>
       <div class="field"><label>Segmentos que este programa atende</label>
         <div class="opts" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${segBtns}</div>
@@ -1748,18 +1740,19 @@ function viewAdmProgramas() {
 function admSalvarPrograma() {
   const nome = ($("#adm-nome") ? $("#adm-nome").value : "").trim();
   const emis = $("#adm-emis") ? $("#adm-emis").value : "clube";
-  const preco = parseInt(($("#adm-preco") ? $("#adm-preco").value : "") || "0", 10);
-  if (!nome) { toast("Dê um nome ao programa."); return; }
-  if (!preco || preco < 1) { toast("Informe o preço do spot."); return; }
+  const nome_ok = !!nome;
+  if (!nome_ok) { toast("Dê um nome ao programa."); return; }
   if (!S_ADM.novosSegs.length) { toast("Marque ao menos um segmento."); return; }
 
   const lista = programas().slice();
   if (S_ADM.editando) {
     const i = lista.findIndex(x => x.id === S_ADM.editando);
-    if (i >= 0) lista[i] = Object.assign({}, lista[i], { nome: nome, emissora_id: emis, preco: preco, segmentos: S_ADM.novosSegs.slice() });
+    const em = EMISSORAS.find(e => e.id === emis) || { spot: 50 };
+    if (i >= 0) lista[i] = Object.assign({}, lista[i], { nome: nome, emissora_id: emis, preco: (lista[i].preco || Math.round(em.spot * 1.15)), segmentos: S_ADM.novosSegs.slice() });
     toast("Programa atualizado.");
   } else {
-    lista.push({ id: "pg-" + Date.now().toString(36), nome: nome, emissora_id: emis, segmentos: S_ADM.novosSegs.slice(), preco: preco, audiencia: 1.15, ativo: true });
+    const em = EMISSORAS.find(e => e.id === emis) || { spot: 50 };
+    lista.push({ id: "pg-" + Date.now().toString(36), nome: nome, emissora_id: emis, segmentos: S_ADM.novosSegs.slice(), preco: Math.round(em.spot * 1.15), audiencia: 1.15, ativo: true });
     toast("Programa adicionado.");
   }
   salvarProgramas(lista);
@@ -1910,7 +1903,7 @@ function gerarPlano() {
     cidade: S.cidade.trim() || "Lages",
     objetivo: S.objetivo,
     abrangencia: S.abrangencia,
-    budget: VERBAS[S.budgetIdx],
+    budget: verbaAtual(),
     prazo: S.prazo,
     inicio: S.inicio || "",
     contato: { nome: S.contato.nome.trim(), whatsapp: S.contato.whatsapp.trim(), email: S.contato.email.trim() },
@@ -2082,7 +2075,7 @@ function render() {
 }
 
 document.addEventListener("click", (ev) => {
-  const t = ev.target.closest("[data-go],[data-step],[data-seg],[data-obj],[data-esc],[data-emis],[data-emis-auto],[data-prog],[data-canal],[data-canal-auto],[data-verba],[data-prazo],[data-gerar],[data-enviar],[data-imprimir],[data-lead],[data-copiar],[data-status],[data-fechar],[data-atualizar],[data-adm-prog],[data-prog-novo],[data-prog-salvar],[data-prog-excluir],[data-adm-seg],[data-go-adm]");
+  const t = ev.target.closest("[data-go],[data-step],[data-seg],[data-obj],[data-esc],[data-emis],[data-emis-auto],[data-prog],[data-canal],[data-canal-auto],[data-verba],[data-verba-limpar],[data-prazo],[data-gerar],[data-enviar],[data-imprimir],[data-lead],[data-copiar],[data-status],[data-fechar],[data-atualizar],[data-adm-prog],[data-prog-novo],[data-prog-salvar],[data-prog-excluir],[data-adm-seg],[data-go-adm]");
   if (!t) return;
 
   if (t.dataset.fechar) { $("#modal").classList.remove("on"); return; }
@@ -2173,7 +2166,12 @@ document.addEventListener("click", (ev) => {
   if (t.dataset.verba) {
     const v = parseInt(t.dataset.verba, 10);
     const i = VERBAS.indexOf(v);
-    if (i >= 0) { S.budgetIdx = i; render(); }
+    if (i >= 0) { S.budgetIdx = i; S.verbaLivre = null; S.verbaTexto = ""; delete S._erroVerba; render(); }
+    return;
+  }
+  if (t.dataset.verbaLimpar) {
+    S.verbaLivre = null; S.verbaTexto = ""; delete S._erroVerba; render();
+    toast("Voltou para a faixa " + brl(VERBA_MIN) + " – " + brl(VERBA_MAX) + ".");
     return;
   }
   if (t.dataset.prazo) { S.prazo = parseInt(t.dataset.prazo, 10); render(); return; }
@@ -2193,7 +2191,6 @@ document.addEventListener("click", (ev) => {
     const i = S_ADM.novosSegs.indexOf(id);
     if (i >= 0) S_ADM.novosSegs.splice(i, 1); else S_ADM.novosSegs.push(id);
     S_ADM.novoNome = ($("#adm-nome") ? $("#adm-nome").value : S_ADM.novoNome) || "";
-    S_ADM.novoPreco = ($("#adm-preco") ? $("#adm-preco").value : S_ADM.novoPreco) || "";
     S_ADM.novaEmissora = ($("#adm-emis") ? $("#adm-emis").value : S_ADM.novaEmissora) || "clube";
     render();
     return;
@@ -2239,22 +2236,46 @@ document.addEventListener("input", (ev) => {
   if (id === "f-obs") S.obs = ev.target.value;
   if (id === "f-inicio") S.inicio = ev.target.value;
   if (id === "bud") {
-    S.budgetIdx = parseInt(ev.target.value, 10);
-    const verba = VERBAS[S.budgetIdx];
-    ev.target.style.setProperty("--fill", (S.budgetIdx / (VERBAS.length - 1)) * 100 + "%");
+    const v = parseInt(ev.target.value, 10);
+    S.verbaLivre = null;                 // mexer no slider volta para a faixa
+    let i = VERBAS.indexOf(v);
+    if (i < 0) {
+      // valor fora dos degraus: guarda como valor livre
+      S.budgetIdx = VERBAS.reduce((melhor, x, k) => Math.abs(x - v) < Math.abs(VERBAS[melhor] - v) ? k : melhor, 0);
+      S.verbaLivre = v;
+    } else { S.budgetIdx = i; }
+    ev.target.style.setProperty("--fill", ((v - VERBA_MIN) / (VERBA_MAX - VERBA_MIN)) * 100 + "%");
     const card = ev.target.closest(".wz-card");
     const big = $(".bud-big", card), sub = $(".bud-sub b", card);
-    if (big) big.innerHTML = brl(verba) + "<small>/mês</small>";
-    if (sub) sub.textContent = brl(verba * S.prazo);
+    if (big) big.innerHTML = brl(v) + "<small>/mês</small>";
+    if (sub) sub.textContent = brl(v * S.prazo);
     const sb = $("#sideBox");
     if (sb) sb.outerHTML = side();
     const note = $(".wz-note-verba");
-    if (note) note.textContent = brl(verba) + "/mês";
+    if (note) note.textContent = brl(v) + "/mês";
+    const livreInput = $("#f-verba-livre");
+    if (livreInput && !livreInput.value) livreInput.value = "";
+  }
+  if (id === "f-verba-livre") {
+    S.verbaTexto = ev.target.value;
+    const bruto = ev.target.value.replace(/[^\d]/g, "");
+    const v = parseInt(bruto || "0", 10);
+    if (v >= VERBA_MIN && v <= VERBA_MAX) {
+      S.verbaLivre = v; delete S._erroVerba;
+    } else if (!bruto) {
+      S.verbaLivre = null;
+    }
+    const sb = $("#sideBox");
+    if (sb) sb.outerHTML = side();
+    const big = $(".bud-big");
+    if (big) big.innerHTML = brl(v >= VERBA_MIN && v <= VERBA_MAX ? v : verbaAtual()) + "<small>/mês</small>";
+    const sub = $(".bud-sub b");
+    if (sub) sub.textContent = brl((v >= VERBA_MIN && v <= VERBA_MAX ? v : verbaAtual()) * S.prazo);
   }
 });
 
 document.addEventListener("change", (ev) => {
-  if (ev.target.id === "bud") render();
+  if (ev.target.id === "bud" || ev.target.id === "f-verba-livre") render();
   if (ev.target.id === "f-inicio") S.inicio = ev.target.value;
 });
 
@@ -2317,14 +2338,29 @@ function validarPasso(n) {
   if (n === 5) {
     const canais = S.canais.length ? S.canais : canaisDaRegiao(S.abrangencia);
     if (canais.indexOf("radio") >= 0) {
-      const ids = S.emissoras.length ? S.emissoras : recomendadas(VERBAS[S.budgetIdx], S.abrangencia);
+      const ids = S.emissoras.length ? S.emissoras : recomendadas(verbaAtual(), S.abrangencia);
       if (!ids.length || (S.emissoras.length === 0 && S._tocouEmissora)) {
         S._erroEmissora = true; render(); toast("Escolha pelo menos uma rádio ou use a recomendação."); return false;
       }
     }
     return true;
   }
-  if (n === 6) return true;   // verba: sempre válida (faixa fixa do slider)
+  if (n === 6) {
+    const livre = $("#f-verba-livre");
+    const texto = (livre ? livre.value : S.verbaTexto) || "";
+    if (texto.replace(/[^\d]/g, "")) {
+      const v = parseInt(texto.replace(/[^\d]/g, ""), 10);
+      if (v < VERBA_MIN || v > VERBA_MAX) {
+        S._erroVerba = true; render();
+        toast("O valor precisa ficar entre " + brl(VERBA_MIN) + " e " + brl(VERBA_MAX) + ".");
+        return false;
+      }
+      S.verbaLivre = v;
+      S.verbaTexto = String(v);
+    }
+    delete S._erroVerba;
+    return true;
+  }
   if (n === 7) {
     S.contato.nome = ($("#f-pnome") ? $("#f-pnome").value : S.contato.nome) || "";
     S.contato.whatsapp = ($("#f-fone") ? $("#f-fone").value : S.contato.whatsapp) || "";
