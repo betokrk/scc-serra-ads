@@ -322,6 +322,16 @@ pre.json{background:#0E1626;color:#C9D6E8;border-radius:11px;padding:16px;overfl
 .ftr-links a{font-size:12px;font-weight:700;color:var(--muted);text-decoration:none;cursor:pointer}
 .ftr-links a:hover{color:var(--ink)}
 
+/* ---- executivo de cada rádio (admin) ---- */
+.exec-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.9fr);gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line2)}
+.exec-row:last-of-type{border-bottom:none}
+.exec-nome{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.exec-nome b{font-size:13.5px}
+.exec-nome small{font-size:11px;color:var(--muted2);width:100%;padding-left:12px}
+.exec-row input{border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:13px;font-family:inherit;min-width:0;min-height:40px}
+.exec-row input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(217,166,43,.14)}
+@media(max-width:640px){.exec-row{grid-template-columns:1fr;gap:7px}.exec-nome small{padding-left:0}}
+
 /* ---- seleção de rádio ---- */
 .radio-opt{padding:13px 14px}
 .ro-top{display:flex;align-items:center;gap:8px}
@@ -435,20 +445,51 @@ const ORDEM_REGIOES = ["lages", "urubici", "saojoaquim", "serra"];
 const EMISSORAS = [
   { id: "clube", nome: "Rádio Clube 98.3", slug: "Clube 98.3", spot: 62, cor: "#1F5FA8",
     regioes: ["lages", "serra"],
-    imp: { lages: 7200, urubici: 2400, saojoaquim: 2600, serra: 10800 } },
+    imp: { lages: 7200, urubici: 0, saojoaquim: 0, serra: 7200 } },
   { id: "massa", nome: "Massa 92.1", slug: "Massa 92.1", spot: 48, cor: "#B23A48",
     regioes: ["lages", "serra"],
-    imp: { lages: 5000, urubici: 1700, saojoaquim: 1800, serra: 7400 } },
+    imp: { lages: 5000, urubici: 0, saojoaquim: 0, serra: 5000 } },
   { id: "nevasca", nome: "Nevasca 104.1", slug: "Nevasca 104.1", spot: 56, cor: "#2C7A6B",
-    regioes: ["lages", "urubici", "saojoaquim", "serra"],
-    imp: { lages: 6100, urubici: 4200, saojoaquim: 3900, serra: 9200 } },
+    regioes: ["saojoaquim", "serra"],
+    imp: { lages: 0, urubici: 0, saojoaquim: 3900, serra: 3900 } },
   { id: "gralha", nome: "Gralha 88.9", slug: "Gralha 88.9", spot: 34, cor: "#6B4E8F",
-    regioes: ["lages", "urubici", "saojoaquim", "serra"],
-    imp: { lages: 3200, urubici: 4800, saojoaquim: 4400, serra: 8600 } }
+    regioes: ["urubici", "serra"],
+    imp: { lages: 0, urubici: 4800, saojoaquim: 0, serra: 4800 } }
 ];
 
 /* painéis de LED disponíveis em cada região */
-const LED_PAINEIS = { lages: 8, urubici: 3, saojoaquim: 4, serra: 13 };
+/* executivo de cada rádio — é para ele que o lead vai quando o anunciante
+   marca aquela emissora. O nome é editável no admin. */
+const EXECUTIVOS_PADRAO = {
+  clube: { nome: "Executivo Clube 98.3", whatsapp: "", email: "" },
+  massa: { nome: "Executivo Massa 92.1", whatsapp: "", email: "" },
+  nevasca: { nome: "Executivo Nevasca 104.1", whatsapp: "", email: "" },
+  gralha: { nome: "Executivo Gralha 88.9", whatsapp: "", email: "" }
+};
+function executivos() {
+  const salvos = store.get("ads_executivos", null);
+  return Object.assign({}, EXECUTIVOS_PADRAO, (salvos && typeof salvos === "object") ? salvos : {});
+}
+function salvarExecutivos(m) { store.set("ads_executivos", m); }
+
+/* para quem vai o lead: o executivo de cada rádio marcada
+   (sem rádio, cai no executivo da região) */
+function destinoExecutivo(emissorasSel, canais, regiaoId) {
+  const temRadio = (canais || []).indexOf("radio") >= 0 || !canais || !canais.length;
+  const ids = temRadio ? (emissorasSel && emissorasSel.length ? emissorasSel : recomendadas(verbaAtual(), regiaoId)) : [];
+  const ex = executivos();
+  const alvos = ids.filter(id => EMISSORAS.some(e => e.id === id)).map(id => {
+    const e = EMISSORAS.find(x => x.id === id);
+    const d = ex[id] || {};
+    return { emissora_id: id, emissora: e.nome, nome: d.nome || "", whatsapp: d.whatsapp || "", email: d.email || "" };
+  });
+  if (!alvos.length) {
+    return [{ emissora_id: null, emissora: ESCOPOS[regiaoId].curto, nome: "Executivo " + ESCOPOS[regiaoId].curto, whatsapp: "", email: "" }];
+  }
+  return alvos;
+}
+
+const LED_PAINEIS = { lages: 5, urubici: 1, saojoaquim: 1, serra: 7 };
 
 const CANAIS = ["radio", "portal", "podcast", "social", "ooh"];
 const CANAIS_DIGITAIS = ["portal", "podcast", "social"];
@@ -595,28 +636,52 @@ function ehDigital(canal) { return CANAIS_DIGITAIS.indexOf(canal) >= 0; }
 /* Todo canal que o anunciante marcou tem de existir no plano, com pelo menos
    a menor unidade que se vende. Sai do canal de maior peso. */
 function garantirMinimos(mix, verba, canaisSel) {
-  const pedidos = (canaisSel && canaisSel.length) ? canaisSel : Object.keys(mix);
-  const w = Object.assign({}, mix);
-  let guard = 0;
-  while (guard++ < 8) {
-    let precisou = false;
-    for (const c of pedidos) {
-      if (w[c] === undefined) { w[c] = 0; }
-      const alvo = Math.ceil((MENOR_UNIDADE[c] || 300) * 1.15) / verba;
-      if (w[c] < alvo - 1e-9) {
-        const faltaPeso = alvo - w[c];
-        const doador = Object.keys(w).filter(k => k !== c).sort((a, b) => w[b] - w[a])[0];
-        if (!doador || w[doador] <= faltaPeso + 0.01) continue;
-        w[doador] -= faltaPeso;
-        w[c] = alvo;
-        precisou = true;
-      }
-    }
-    if (!precisou) break;
+  const pedidos = ((canaisSel && canaisSel.length) ? canaisSel : Object.keys(mix))
+    .filter(c => CANAIS.indexOf(c) >= 0);
+
+  // valor em R$ de cada canal pedido
+  const valor = {};
+  pedidos.forEach(c => { valor[c] = Math.max(0, (mix[c] || 0) * verba); });
+
+  // O piso vale só para rádio e LED: são os canais que o anunciante escolhe
+  // por região. Portal/podcast/redes entram com o que couber (ou saem).
+  const piso = {};
+  pedidos.forEach(c => { piso[c] = (c === "radio" || c === "ooh") ? Math.ceil((MENOR_UNIDADE[c] || 300) * 1.15) : 0; });
+  const somaPisos = pedidos.reduce((a, c) => a + piso[c], 0) || 1;
+
+  // verba pequena demais para todos: rateia pelo piso
+  if (somaPisos >= verba) {
+    const w = {};
+    pedidos.forEach(c => { w[c] = piso[c] / somaPisos; });
+    return normalizar(w);
   }
-  // remove canais que ficaram sem peso (não pedidos e sem verba)
-  Object.keys(w).forEach(k => { if (w[k] <= 1e-9) delete w[k]; });
-  return normalizar(w);
+
+  // 1) quem está abaixo do piso sobe; a conta é paga por TODOS os outros,
+  //    proporcionalmente ao que cada um tem (nunca só pelo maior)
+  let faltaTotal = 0;
+  pedidos.forEach(c => {
+    if (valor[c] < piso[c]) { faltaTotal += piso[c] - valor[c]; valor[c] = piso[c]; }
+  });
+
+  if (faltaTotal > 0) {
+    let guard = 0;
+    while (faltaTotal > 0.5 && guard++ < 12) {
+      const doadores = pedidos.filter(c => valor[c] > piso[c] + 0.01);
+      const folga = doadores.reduce((a, c) => a + (valor[c] - piso[c]), 0);
+      if (folga <= 0.01) break;
+      const tirarTotal = Math.min(faltaTotal, folga);
+      doadores.forEach(c => {
+        const cota = tirarTotal * ((valor[c] - piso[c]) / folga);
+        valor[c] -= Math.min(cota, valor[c] - piso[c]);
+      });
+      faltaTotal -= tirarTotal;
+    }
+  }
+
+  const total = pedidos.reduce((a, c) => a + valor[c], 0) || 1;
+  const w = {};
+  pedidos.forEach(c => { w[c] = valor[c] / total; });
+  return w;
 }
 
 /* distribui a verba respeitando o ticket mínimo de cada canal */
@@ -806,7 +871,7 @@ function enxugar(itens, alvo) {
   let total = itens.reduce((a, i) => a + i.total, 0);
   let guard = 0;
   while (total > alvo + 0.5 && guard++ < 400) {
-    const cand = itens.slice().reverse().find(i => i.qtd > 1 && i.preco > 0);
+    const cand = itens.slice().sort((a, b) => b.total - a.total).find(i => i.qtd > 1 && i.preco > 0);
     if (!cand) break;
     if (cand.unidade === "verba") { cand.total -= cand.preco; cand.preco = cand.total; cand.impressoes = Math.round(cand.total * 11); }
     else {
@@ -923,17 +988,35 @@ function planejar(entrada) {
   const verba = entrada.budget;
   const regiaoId = entrada.abrangencia;
   const reg = ESCOPOS[regiaoId];
-  const mixBase = distribuir(verba, mixDe(entrada.objetivo, regiaoId, verba, entrada.canais));
-  const mix = garantirMinimos(mixBase, verba, entrada.canais);
+  // o mix já vem com os pisos de rádio/LED aplicados; não passa por distribuir()
+  // (distribuir elimina canais de ticket baixo e colapsava tudo no rádio)
+  const mix = garantirMinimos(mixDe(entrada.objetivo, regiaoId, verba, entrada.canais), verba, entrada.canais);
 
   let itens = [];
   Object.keys(mix).forEach(canal => {
-    const v = mix[canal] * verba;
-    if (canal === "radio") itens = itens.concat(itensRadio(v, regiaoId, entrada.emissoras, entrada.programas));
-    if (canal === "portal") itens = itens.concat(itensPortal(v, regiaoId));
-    if (canal === "podcast") itens = itens.concat(itensPodcast(v, regiaoId));
-    if (canal === "social") itens = itens.concat(itensSocial(v, regiaoId));
-    if (canal === "ooh") itens = itens.concat(itensOOH(v, regiaoId));
+    const alvoCanal = mix[canal] * verba;
+    let gerados = [];
+    if (canal === "radio") gerados = itensRadio(alvoCanal, regiaoId, entrada.emissoras, entrada.programas);
+    if (canal === "portal") gerados = itensPortal(alvoCanal, regiaoId);
+    if (canal === "podcast") gerados = itensPodcast(alvoCanal, regiaoId);
+    if (canal === "social") gerados = itensSocial(alvoCanal, regiaoId);
+    if (canal === "ooh") gerados = itensOOH(alvoCanal, regiaoId);
+
+    // o que sobrou no canal (por arredondamento) volta para o próprio canal
+    const somaCanal = gerados.reduce((a, i) => a + i.total, 0);
+    const sobra = alvoCanal - somaCanal;
+    if (sobra > 1 && gerados.length) {
+      // engorda o item de menor preço unitário (mais unidades)
+      const alvo = gerados.slice().sort((a, b) => a.preco - b.preco)[0];
+      const q = Math.floor(sobra / alvo.preco);
+      if (q > 0) {
+        const impU = alvo.qtd ? alvo.impressoes / alvo.qtd : 0;
+        alvo.qtd += q; alvo.total += q * alvo.preco; alvo.impressoes += impU * q;
+      }
+      const resto = alvoCanal - gerados.reduce((a, i) => a + i.total, 0);
+      if (resto > 0.5) { alvo.total += resto; }
+    }
+    itens = itens.concat(gerados);
   });
 
   itens = enxugar(itens, verba);
@@ -1072,9 +1155,9 @@ const S = {
   cidade: "",
   objetivo: "",
   abrangencia: "serra",
-  budgetIdx: 7,          // R$ 3.000 de partida
-  verbaLivre: null,      // quando ele digita "outro valor"
-  verbaTexto: "",        // texto cru do campo "outro valor"
+  budgetIdx: 9,
+  verbaLivre: null,
+  verbaTexto: "",
   prazo: 3,
   inicio: "",
   contato: { nome: "", whatsapp: "", email: "" },
@@ -1214,7 +1297,7 @@ function side() {
       <div class="side-row"><span>Objetivo</span><b>${obj ? obj.nome : "—"}</b></div>
       <div class="side-row"><span>Alcance estimado</span><b class="tnum">${p ? num(p.alcance) : "—"}</b></div>
       <div class="side-row"><span>Frequência média</span><b class="tnum">${p ? p.frequencia.toFixed(1) + "×" : "—"}</b></div>
-      <div class="side-row"><span>Impactos</span><b class="tnum">${p ? num(p.impressoes) : "—"}</b></div>
+      <div class="side-row"><span>CPM</span><b class="tnum">${p ? brl2(p.cpm) : "—"}</b></div>
       ${p && p.dist.radio ? `<div class="side-row"><span>Rádios</span><b>${nomeEmissorasSelecionadas()}</b></div>` : ""}
       ${p && (p.dist.portal || p.dist.podcast || p.dist.social) ? `<div class="side-row"><span>Portal + podcast + redes</span><b class="tnum">${(p.pctDigital * 100).toFixed(1).replace(".", ",")}% <span style="color:#7E8BA0">(teto 15%)</span></b></div>` : ""}
       ${p && p.dist.ooh ? `<div class="side-row"><span>Painel de LED</span><b>incluído</b></div>` : ""}
@@ -1380,6 +1463,8 @@ function optsEmissora() {
   return `<div class="opts" id="emis" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${lista}</div>`;
 }
 
+
+
 function optsPrograma() {
   const seg = S.segmento;
   const lista = programasDoSegmento(seg).filter(p => !S.emissoras.length || S.emissoras.indexOf(p.emissora_id) >= 0);
@@ -1429,31 +1514,20 @@ function paneRadios() {
 
 function paneVerba() {
   const verba = verbaAtual();
-  const idx = Math.max(0, VERBAS.indexOf(verba));
-  const fill = (idx / (VERBAS.length - 1)) * 100;
-  const presets = [1000, 2000, 3000, 5000, 8000];
-  const livre = !!S.verbaLivre;
+  const fill = (S.budgetIdx / (VERBAS.length - 1)) * 100;
+  const presets = [3000, 6000, 12000, 25000, 50000];
   return `
   <div class="pane on">
     <h2>Quanto você pode investir por mês?</h2>
-    <p class="sub">Um valor só, mensal, para o plano inteiro. De ${brl(VERBA_MIN)} a ${brl(VERBA_MAX)} — ou digite outro valor.</p>
+    <p class="sub">Valor de mídia. Sem taxa de agência, sem pegadinha. Dá para começar menor e crescer.</p>
     <div class="bud-big tnum">${brl(verba)}<small>/mês</small></div>
     <div class="bud-sub">Total do período: <b class="tnum">${brl(verba * S.prazo)}</b> em ${S.prazo} ${S.prazo > 1 ? "meses" : "mês"}</div>
-    <input id="bud" type="range" min="${VERBA_MIN}" max="${VERBA_MAX}" step="100" value="${verba}" style="--fill:${((verba - VERBA_MIN) / (VERBA_MAX - VERBA_MIN)) * 100}%" aria-label="Investimento mensal">
-    <div class="bud-scale"><span>${brl(VERBA_MIN)}</span><span>${brl(4000)}</span><span>${brl(VERBA_MAX)}</span></div>
+    <input id="bud" type="range" min="0" max="${VERBAS.length - 1}" step="1" value="${S.budgetIdx}" style="--fill:${fill}%" aria-label="Verba mensal">
+    <div class="bud-scale"><span>R$ 1,5 mil</span><span>R$ 12 mil</span><span>R$ 150 mil</span></div>
     <div class="presets">
-      ${presets.map(v => `<button type="button" class="preset ${verba === v && !livre ? "on" : ""}" data-verba="${v}">${brl(v)}</button>`).join("")}
+      ${presets.map(v => `<button type="button" class="preset ${verbaAtual() === v ? "on" : ""}" data-verba="${v}">${brl(v)}</button>`).join("")}
     </div>
-    <div class="field" style="margin-top:18px">
-      <label>Outro valor (opcional)</label>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <input id="f-verba-livre" type="number" inputmode="numeric" min="${VERBA_MIN}" max="${VERBA_MAX}" step="50"
-               placeholder="Ex.: 2.700" value="${esc(S.verbaTexto || (livre ? verba : ""))}" style="max-width:190px">
-        ${livre ? `<button type="button" class="btn btn-ghost btn-sm" data-verba-limpar="1">usar a faixa</button>` : `<span class="note" style="margin:0">entre ${brl(VERBA_MIN)} e ${brl(VERBA_MAX)}</span>`}
-      </div>
-      ${S._erroVerba ? `<div style="color:#D64545;font-size:12.5px;font-weight:700;margin-top:8px">O valor precisa ficar entre ${brl(VERBA_MIN)} e ${brl(VERBA_MAX)}.</div>` : ""}
-    </div>
-    <div class="field" style="margin-top:22px">
+    <div class="field" style="margin-top:26px">
       <label>Por quanto tempo</label>
       <div class="opts" style="grid-template-columns:repeat(4,1fr)" id="prazo">
         ${[1, 3, 6, 12].map(p => `<button type="button" class="opt no-check ${S.prazo === p ? "on" : ""}" data-prazo="${p}"><b>${p} ${p > 1 ? "meses" : "mês"}</b></button>`).join("")}
@@ -1555,6 +1629,7 @@ function viewProposta() {
       <td><span class="chip" style="background:${CANAL_COR[i.canal]}18;color:${CANAL_COR[i.canal]};border-color:${CANAL_COR[i.canal]}40">${CANAL_NOME[i.canal]}</span></td>
       <td><b>${esc(i.produto)}</b>${i.obs ? `<div class="note" style="margin-top:2px">${esc(i.obs)}</div>` : ""}${i.emissora && i.emissora_id ? `<div class="note" style="margin-top:2px">${esc(i.emissora)}</div>` : ""}</td>
       <td class="r tnum" style="white-space:nowrap">${num(i.qtd)} <span style="color:var(--muted2);font-size:11px">${i.unidade}</span></td>
+
     </tr>`).join("");
 
   const semanaBars = semanaDistribuicao(p).map((v, i) => `<div class="wk"><i style="height:${Math.max(8, v * 100)}%"></i><span>S${i + 1}</span></div>`).join("");
@@ -1597,7 +1672,7 @@ function viewProposta() {
         <div class="kpi"><span class="k">Investimento</span><b class="tnum">${brl(p.verba)}</b><small>por mês</small></div>
         <div class="kpi"><span class="k">Alcance estimado</span><b class="tnum">${num(p.alcance)}</b><small>pessoas por mês · ${(p.cobertura * 100).toFixed(0)}% da praça</small></div>
         <div class="kpi"><span class="k">Frequência</span><b class="tnum">${p.frequencia.toFixed(1)}×</b><small>contatos por pessoa</small></div>
-        <div class="kpi"><span class="k">Impactos</span><b class="tnum">${num(p.impressoes)}</b><small>total no mês</small></div>
+        <div class="kpi"><span class="k">CPM</span><b class="tnum">${brl2(p.cpm)}</b><small>custo por mil impactos</small></div>
       </div>
     </div>
 
@@ -1646,9 +1721,11 @@ function viewProposta() {
             <div class="big tnum">${brl(p.verba)}</div>
             <div class="note" style="margin-top:6px">Total de ${brl(p.investimento_total)} em ${e.prazo} ${e.prazo > 1 ? "meses" : "mês"}.</div>
             <hr style="border:none;border-top:1px solid var(--line2);margin:14px 0">
-            <div class="mrow"><span>Período</span><b class="tnum">${e.prazo} ${e.prazo > 1 ? "meses" : "mês"}</b></div>
-            <div class="mrow"><span>Praça</span><b>${pra.curto}</b></div>
-            <div class="mrow"><span>Canais</span><b>${p.canais.length}</b></div>
+            <div class="mrow"><span>Alcance</span><b class="tnum">${num(p.alcance)}</b></div>
+            <div class="mrow"><span>Impactos</span><b class="tnum">${num(p.impressoes)}</b></div>
+            <div class="mrow"><span>Frequência</span><b class="tnum">${p.frequencia.toFixed(1)}×</b></div>
+            <div class="mrow"><span>CPM</span><b class="tnum">${brl2(p.cpm)}</b></div>
+            <div class="mrow"><span>Custo por pessoa alcançada</span><b class="tnum">${brl2(p.cpmAlcance)}</b></div>
           </div>
         </div>
         <div class="box pr-actions">
@@ -1709,7 +1786,7 @@ function viewAdmProgramas() {
     </div>
 
     <div class="box"><div class="box-h"><h3>Programas cadastrados</h3><span class="chip">${lista.length} itens</span></div>
-      <div class="tbl-scroll"><table class="tbl"><thead><tr><th>Programa</th><th>Segmentos</th><th class="r">Ações</th></tr></thead><tbody>${linhas || '<tr><td colspan="3" class="empty">Nenhum programa.</td></tr>'}</tbody></table></div>
+      <div class="tbl-scroll"><table class="tbl"><thead><tr><th>Programa</th><th>Segmentos</th><th class="r">Ações</th></tr></thead><tbody>${linhas || '<tr><td colspan="4" class="empty">Nenhum programa.</td></tr>'}</tbody></table></div>
     </div>
 
     <div class="box"><div class="box-h"><h3>${S_ADM.editando ? "Editar programa" : "Novo programa"}</h3></div><div class="box-b">
@@ -1729,6 +1806,20 @@ function viewAdmProgramas() {
       </div>
     </div></div>
 
+    <div class="box"><div class="box-h"><h3>Executivo de cada rádio</h3><span class="chip">recebe o lead</span></div><div class="box-b">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Quando o anunciante marca a rádio, a pré-proposta vai para o executivo dela. Sem rádio marcada, vai para o executivo da região.</p>
+      ${EMISSORAS.map(e => {
+        const ex = executivos()[e.id] || {};
+        return `<div class="exec-row" data-exec="${e.id}">
+          <div class="exec-nome"><span class="ro-bar" style="background:${e.cor}"></span><b>${e.nome}</b>
+            <small>${(e.regioes || []).map(r => (ESCOPOS[r] || {}).curto).filter(Boolean).join(" · ")}</small></div>
+          <input class="in-nome" type="text" placeholder="Nome do executivo" value="${esc(ex.nome || "")}">
+          <input class="in-fone" type="tel" placeholder="WhatsApp" value="${esc(ex.whatsapp || "")}">
+        </div>`;
+      }).join("")}
+      <button class="btn btn-gold" data-exec-salvar="1" style="margin-top:6px">Salvar executivos</button>
+    </div></div>
+
     <div class="box"><div class="box-h"><h3>Quantos programas por segmento</h3></div><div class="box-b">
       <div class="mixlist">
         ${SEGMENTOS.map(sg => `<div class="mixitem"><i style="background:${porSeg[sg.id] ? "#157F52" : "#C9D2DF"}"></i>${sg.nome}<b class="tnum">${porSeg[sg.id]}</b></div>`).join("")}
@@ -1740,8 +1831,7 @@ function viewAdmProgramas() {
 function admSalvarPrograma() {
   const nome = ($("#adm-nome") ? $("#adm-nome").value : "").trim();
   const emis = $("#adm-emis") ? $("#adm-emis").value : "clube";
-  const nome_ok = !!nome;
-  if (!nome_ok) { toast("Dê um nome ao programa."); return; }
+  if (!nome) { toast("Dê um nome ao programa."); return; }
   if (!S_ADM.novosSegs.length) { toast("Marque ao menos um segmento."); return; }
 
   const lista = programas().slice();
@@ -1824,7 +1914,10 @@ function viewExec() {
       <div class="lead-av">${esc((l.pedido.nome_negocio || "?").slice(0, 2).toUpperCase())}</div>
       <div style="min-width:0">
         <b>${esc(l.pedido.nome_negocio)}</b>
-        <small>${esc(l.pedido.cidade || "—")} · ${esc(l.pedido.abrangencia_nome)} · ${esc(l.pedido.objetivo_nome)}</small>
+        <small>${esc(l.pedido.cidade || "—")} · ${esc(l.pedido.abrangencia_nome)} · ${esc(l.pedido.objetivo_nome)}${(function(){
+          const exs = (l.payload && l.payload.encaminhamento && l.payload.encaminhamento.executivos) || [];
+          return exs.length ? " · → " + exs.map(x => esc(x.emissora.replace(/^Rádio /, "").replace(/\s+\d.*$/, ""))).join(" + ") : "";
+        })()}</small>
       </div>
       <div class="lead-right">
         <b class="tnum">${brl(l.pedido.verba_mensal)}/mês</b>
@@ -1968,7 +2061,13 @@ function payloadDoPlano(p) {
         cpm: Number(p.cpm.toFixed(2))
       }
     },
-    encaminhamento: { executivo: "", emissora_ids: [], fila: "novos-leads", prioridade: p.verba >= 15000 ? "alta" : "media", sla_horas: 24 }
+    encaminhamento: {
+      executivos: destinoExecutivo(e.emissoras, e.canais || [], e.abrangencia),
+      emissora_ids: (e.emissoras && e.emissoras.length) ? e.emissoras : [],
+      fila: "novos-leads",
+      prioridade: p.verba >= 15000 ? "alta" : "media",
+      sla_horas: 24
+    }
   };
 }
 
@@ -2014,13 +2113,23 @@ function enviarParaExecutivo() {
 function abrirModalEnviado(lead) {
   const p = S.plano;
   $("#modal-c").innerHTML = `
-    <h3>Pré-proposta enviada</h3>
-    <p>O executivo da praça <b>${esc(lead.pedido.abrangencia_nome)}</b> recebeu ${esc(lead.id)}. Ele confirma disponibilidade e volta em até 24 h úteis no WhatsApp ${esc(lead.pedido.contato.whatsapp || "informado")}.</p>
+    <h3>Enviado ao executivo</h3>
+    <p>${(function(){
+      const exs = (lead.payload && lead.payload.encaminhamento && lead.payload.encaminhamento.executivos) || [];
+      if (!exs.length) return "A pré-proposta foi registrada na fila.";
+      if (exs.length === 1) return "A pré-proposta " + esc(lead.id) + " foi para <b>" + esc(exs[0].nome) + "</b>, responsável pela " + esc(exs[0].emissora) + ".";
+      return "A pré-proposta " + esc(lead.id) + " foi para <b>" + exs.length + " executivos</b>: " + exs.map(x => esc(x.nome) + " (" + esc(x.emissora) + ")").join(", ") + ".";
+    })()}</p>
+    <p style="margin-top:-8px">Ele confirma disponibilidade e responde em até 24 h úteis no WhatsApp ${esc(lead.pedido.contato.whatsapp || "informado")}.</p>
     <div style="background:#FAFBFD;border:1px solid var(--line);border-radius:11px;padding:14px;margin-bottom:16px">
       <div class="mrow"><span>Anunciante</span><b>${esc(lead.pedido.nome_negocio)}</b></div>
       <div class="mrow"><span>Investimento</span><b class="tnum">${brl(lead.pedido.verba_mensal)}/mês · ${brl(lead.pedido.verba_mensal * lead.pedido.prazo_meses)} no período</b></div>
       <div class="mrow"><span>Alcance estimado</span><b class="tnum">${num(p.alcance)} pessoas/mês</b></div>
       <div class="mrow"><span>Peças</span><b>${p.itens.length} itens em ${Object.keys(p.dist).length} canais</b></div>
+      ${(function(){
+        const exs = (lead.payload && lead.payload.encaminhamento && lead.payload.encaminhamento.executivos) || [];
+        return exs.map(x => `<div class="mrow"><span>Executivo · ${esc(x.emissora)}</span><b>${esc(x.nome)}${x.whatsapp ? " · " + esc(x.whatsapp) : ""}</b></div>`).join("");
+      })()}
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn btn-ink" style="flex:1" data-go="exec">Ver na área do executivo</button>
@@ -2075,7 +2184,7 @@ function render() {
 }
 
 document.addEventListener("click", (ev) => {
-  const t = ev.target.closest("[data-go],[data-step],[data-seg],[data-obj],[data-esc],[data-emis],[data-emis-auto],[data-prog],[data-canal],[data-canal-auto],[data-verba],[data-verba-limpar],[data-prazo],[data-gerar],[data-enviar],[data-imprimir],[data-lead],[data-copiar],[data-status],[data-fechar],[data-atualizar],[data-adm-prog],[data-prog-novo],[data-prog-salvar],[data-prog-excluir],[data-adm-seg],[data-go-adm]");
+  const t = ev.target.closest("[data-go],[data-step],[data-seg],[data-obj],[data-esc],[data-emis],[data-emis-auto],[data-prog],[data-canal],[data-canal-auto],[data-verba],[data-prazo],[data-gerar],[data-enviar],[data-imprimir],[data-lead],[data-copiar],[data-status],[data-fechar],[data-atualizar],[data-adm-prog],[data-prog-novo],[data-prog-salvar],[data-prog-excluir],[data-adm-seg],[data-go-adm],[data-exec-salvar]");
   if (!t) return;
 
   if (t.dataset.fechar) { $("#modal").classList.remove("on"); return; }
@@ -2166,12 +2275,7 @@ document.addEventListener("click", (ev) => {
   if (t.dataset.verba) {
     const v = parseInt(t.dataset.verba, 10);
     const i = VERBAS.indexOf(v);
-    if (i >= 0) { S.budgetIdx = i; S.verbaLivre = null; S.verbaTexto = ""; delete S._erroVerba; render(); }
-    return;
-  }
-  if (t.dataset.verbaLimpar) {
-    S.verbaLivre = null; S.verbaTexto = ""; delete S._erroVerba; render();
-    toast("Voltou para a faixa " + brl(VERBA_MIN) + " – " + brl(VERBA_MAX) + ".");
+    if (i >= 0) { S.budgetIdx = i; render(); }
     return;
   }
   if (t.dataset.prazo) { S.prazo = parseInt(t.dataset.prazo, 10); render(); return; }
@@ -2185,6 +2289,21 @@ document.addEventListener("click", (ev) => {
     return;
   }
   if (t.dataset.goAdm) { ir("adm-programas"); return; }
+  if (t.dataset.execSalvar) {
+    const m = executivos();
+    $$("[data-exec]").forEach(row => {
+      const id = row.dataset.exec;
+      m[id] = {
+        nome: ($(".in-nome", row) || {}).value || "",
+        whatsapp: ($(".in-fone", row) || {}).value || "",
+        email: (m[id] || {}).email || ""
+      };
+    });
+    salvarExecutivos(m);
+    toast("Executivos salvos.");
+    render();
+    return;
+  }
 
   if (t.dataset.admSeg) {
     const id = t.dataset.admSeg;
@@ -2236,46 +2355,22 @@ document.addEventListener("input", (ev) => {
   if (id === "f-obs") S.obs = ev.target.value;
   if (id === "f-inicio") S.inicio = ev.target.value;
   if (id === "bud") {
-    const v = parseInt(ev.target.value, 10);
-    S.verbaLivre = null;                 // mexer no slider volta para a faixa
-    let i = VERBAS.indexOf(v);
-    if (i < 0) {
-      // valor fora dos degraus: guarda como valor livre
-      S.budgetIdx = VERBAS.reduce((melhor, x, k) => Math.abs(x - v) < Math.abs(VERBAS[melhor] - v) ? k : melhor, 0);
-      S.verbaLivre = v;
-    } else { S.budgetIdx = i; }
-    ev.target.style.setProperty("--fill", ((v - VERBA_MIN) / (VERBA_MAX - VERBA_MIN)) * 100 + "%");
+    S.budgetIdx = parseInt(ev.target.value, 10);
+    const verba = verbaAtual();
+    ev.target.style.setProperty("--fill", (S.budgetIdx / (VERBAS.length - 1)) * 100 + "%");
     const card = ev.target.closest(".wz-card");
     const big = $(".bud-big", card), sub = $(".bud-sub b", card);
-    if (big) big.innerHTML = brl(v) + "<small>/mês</small>";
-    if (sub) sub.textContent = brl(v * S.prazo);
+    if (big) big.innerHTML = brl(verba) + "<small>/mês</small>";
+    if (sub) sub.textContent = brl(verba * S.prazo);
     const sb = $("#sideBox");
     if (sb) sb.outerHTML = side();
     const note = $(".wz-note-verba");
-    if (note) note.textContent = brl(v) + "/mês";
-    const livreInput = $("#f-verba-livre");
-    if (livreInput && !livreInput.value) livreInput.value = "";
-  }
-  if (id === "f-verba-livre") {
-    S.verbaTexto = ev.target.value;
-    const bruto = ev.target.value.replace(/[^\d]/g, "");
-    const v = parseInt(bruto || "0", 10);
-    if (v >= VERBA_MIN && v <= VERBA_MAX) {
-      S.verbaLivre = v; delete S._erroVerba;
-    } else if (!bruto) {
-      S.verbaLivre = null;
-    }
-    const sb = $("#sideBox");
-    if (sb) sb.outerHTML = side();
-    const big = $(".bud-big");
-    if (big) big.innerHTML = brl(v >= VERBA_MIN && v <= VERBA_MAX ? v : verbaAtual()) + "<small>/mês</small>";
-    const sub = $(".bud-sub b");
-    if (sub) sub.textContent = brl((v >= VERBA_MIN && v <= VERBA_MAX ? v : verbaAtual()) * S.prazo);
+    if (note) note.textContent = brl(verba) + "/mês";
   }
 });
 
 document.addEventListener("change", (ev) => {
-  if (ev.target.id === "bud" || ev.target.id === "f-verba-livre") render();
+  if (ev.target.id === "bud") render();
   if (ev.target.id === "f-inicio") S.inicio = ev.target.value;
 });
 
@@ -2345,22 +2440,7 @@ function validarPasso(n) {
     }
     return true;
   }
-  if (n === 6) {
-    const livre = $("#f-verba-livre");
-    const texto = (livre ? livre.value : S.verbaTexto) || "";
-    if (texto.replace(/[^\d]/g, "")) {
-      const v = parseInt(texto.replace(/[^\d]/g, ""), 10);
-      if (v < VERBA_MIN || v > VERBA_MAX) {
-        S._erroVerba = true; render();
-        toast("O valor precisa ficar entre " + brl(VERBA_MIN) + " e " + brl(VERBA_MAX) + ".");
-        return false;
-      }
-      S.verbaLivre = v;
-      S.verbaTexto = String(v);
-    }
-    delete S._erroVerba;
-    return true;
-  }
+  if (n === 6) return true;   // verba: sempre válida (faixa fixa do slider)
   if (n === 7) {
     S.contato.nome = ($("#f-pnome") ? $("#f-pnome").value : S.contato.nome) || "";
     S.contato.whatsapp = ($("#f-fone") ? $("#f-fone").value : S.contato.whatsapp) || "";
