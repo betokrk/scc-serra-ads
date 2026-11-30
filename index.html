@@ -1295,7 +1295,18 @@ function salvarLeads(l) { store.set("ads_leads", l); }
 const API = (() => {
   const http = location.protocol === "http:" || location.protocol === "https:";
   return {
-    ok: http,
+    ok: false,          // só liga depois de confirmar que existe servidor
+    http: http,
+    detectar() {
+      if (!http) return Promise.resolve(false);
+      return fetch("/saude", { headers: { "Accept": "application/json" } })
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => {
+          this.ok = !!(d && d.ok && d.servico === "scc-serra-ads");
+          return this.ok;
+        })
+        .catch(() => { this.ok = false; return false; });
+    },
     get(p) {
       return fetch(p, { headers: { "Accept": "application/json" } })
         .then(r => (r.ok ? r.json() : null)).catch(() => null);
@@ -1714,6 +1725,14 @@ function validarPasso(n) {
 
 /* bootstrap */
 render();
+API.detectar().then(ok => {
+  if (ok) {
+    if (S.rota === "exec") sincronizarFila();
+    else API.get("/api/prepropostas").then(d => {
+      if (d && d.ok && Array.isArray(d.itens)) { filaServidor = d.itens; }
+    });
+  }
+});
 
 </script>
 </body>
