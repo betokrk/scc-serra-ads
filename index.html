@@ -1734,7 +1734,7 @@ function validarPasso(n) {
   var q = "";
   try { q = new URLSearchParams(location.search).get("area") || ""; } catch(e) {}
   if (!q) { var h = (location.hash||"").replace(/^#\/?/, ""); if (h === "exec") q = "exec"; }
-  if (q === "exec") S.rota = "exec";
+  if (q === "exec" || q === "inventario") S.rota = q;
 })();
 render();
 API.detectar().then(ok => {
