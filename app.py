@@ -22,6 +22,8 @@ app = Flask(__name__)
 
 HTML_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scc-serra-ads.html")
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
+# schema dedicado: este app divide o Postgres com outros serviços do projeto
+SCHEMA = os.environ.get("PGSCHEMA", "ads")
 
 
 # ---------------------------------------------------------------- banco
@@ -31,7 +33,11 @@ def conectar():
     url = DATABASE_URL
     if not url:
         raise RuntimeError("DATABASE_URL ausente")
-    return psycopg2.connect(url, connect_timeout=8)
+    con = psycopg2.connect(url, connect_timeout=8)
+    with con.cursor() as cur:
+        cur.execute("SET search_path TO %s, public" % SCHEMA)
+        con.commit()
+    return con
 
 
 def garantir_schema():
@@ -40,6 +46,8 @@ def garantir_schema():
         return False
     try:
         with conectar() as con, con.cursor() as cur:
+            cur.execute("CREATE SCHEMA IF NOT EXISTS %s" % SCHEMA)
+            con.commit()
             cur.execute(
                 """
                 CREATE TABLE IF NOT EXISTS preproposta (
@@ -138,7 +146,7 @@ def home():
 
 @app.route("/saude")
 def saude():
-    return jsonify({"ok": True, "servico": "scc-serra-ads", "banco": db_pronto()})
+    return jsonify({"ok": True, "servico": "scc-serra-ads", "banco": db_pronto(), "schema": SCHEMA})
 
 
 @app.route("/api/prepropostas", methods=["GET"])
