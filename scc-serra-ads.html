@@ -408,23 +408,59 @@ const store = (() => {
 })();
 
 /* ---------------- catálogo ---------------- */
+/* Regiões: nada acima da Serra Catarinense. Urubici e São Joaquim têm
+   as próprias rádios e os próprios painéis de LED. */
 const ESCOPOS = {
-  lages: { nome: "Lages e entorno", curto: "Lages", pool: 168000, cob: { radio: .52, digital: .38, ooh: .34, conteudo: .24 }, canais: ["radio", "digital", "ooh", "conteudo"] },
-  serra: { nome: "Serra Catarinense", curto: "Serra", pool: 520000, cob: { radio: .46, digital: .34, ooh: .26, conteudo: .20 }, canais: ["radio", "digital", "ooh", "conteudo"] },
-  sc: { nome: "Todo Santa Catarina", curto: "SC", pool: 7600000, cob: { radio: .30, digital: .30, ooh: .12, conteudo: .16 }, canais: ["radio", "digital", "ooh", "conteudo"] },
-  sul: { nome: "Sul do Brasil", curto: "Sul", pool: 30000000, cob: { radio: .18, digital: .26, ooh: 0, conteudo: .12 }, canais: ["radio", "digital", "conteudo"] },
-  brasil: { nome: "Nacional", curto: "Brasil", pool: 215000000, cob: { radio: .10, digital: .22, ooh: 0, conteudo: .10 }, canais: ["digital", "conteudo"] }
+  lages: {
+    nome: "Lages e entorno", curto: "Lages", pool: 168000,
+    cob: { radio: .62, portal: .40, podcast: .20, social: .36, ooh: .34 }
+  },
+  urubici: {
+    nome: "Região de Urubici", curto: "Urubici", pool: 58000,
+    cob: { radio: .58, portal: .30, podcast: .16, social: .30, ooh: .30 }
+  },
+  saojoaquim: {
+    nome: "Região de São Joaquim", curto: "São Joaquim", pool: 74000,
+    cob: { radio: .58, portal: .32, podcast: .16, social: .30, ooh: .30 }
+  },
+  serra: {
+    nome: "Serra Catarinense (toda)", curto: "Serra", pool: 300000,
+    cob: { radio: .60, portal: .44, podcast: .24, social: .38, ooh: .32 }
+  }
 };
+const ORDEM_REGIOES = ["lages", "urubici", "saojoaquim", "serra"];
 
+/* `regioes` = onde a emissora é vendida. É isso que direciona a lista
+   de rádios quando o anunciante escolhe a região. */
 const EMISSORAS = [
-  { id: "clube", nome: "Rádio Clube 98.3", slug: "Clube 98.3", spot: 62, imp: { lages: 7200, serra: 9500 }, cor: "#1F5FA8" },
-  { id: "massa", nome: "Massa 92.1", slug: "Massa 92.1", spot: 48, imp: { lages: 5000, serra: 6200 }, cor: "#B23A48" },
-  { id: "nevasca", nome: "Nevasca 104.1", slug: "Nevasca 104.1", spot: 56, imp: { lages: 6100, serra: 7800 }, cor: "#2C7A6B" },
-  { id: "gralha", nome: "Gralha 88.9", slug: "Gralha 88.9", spot: 34, imp: { lages: 3200, serra: 5200 }, cor: "#6B4E8F" }
+  { id: "clube", nome: "Rádio Clube 98.3", slug: "Clube 98.3", spot: 62, cor: "#1F5FA8",
+    regioes: ["lages", "serra"],
+    imp: { lages: 7200, urubici: 2400, saojoaquim: 2600, serra: 10800 } },
+  { id: "massa", nome: "Massa 92.1", slug: "Massa 92.1", spot: 48, cor: "#B23A48",
+    regioes: ["lages", "serra"],
+    imp: { lages: 5000, urubici: 1700, saojoaquim: 1800, serra: 7400 } },
+  { id: "nevasca", nome: "Nevasca 104.1", slug: "Nevasca 104.1", spot: 56, cor: "#2C7A6B",
+    regioes: ["lages", "urubici", "saojoaquim", "serra"],
+    imp: { lages: 6100, urubici: 4200, saojoaquim: 3900, serra: 9200 } },
+  { id: "gralha", nome: "Gralha 88.9", slug: "Gralha 88.9", spot: 34, cor: "#6B4E8F",
+    regioes: ["lages", "urubici", "saojoaquim", "serra"],
+    imp: { lages: 3200, urubici: 4800, saojoaquim: 4400, serra: 8600 } }
 ];
 
-const CANAL_NOME = { radio: "Rádio", digital: "Digital", ooh: "OOH · LED", conteudo: "Conteúdo" };
-const CANAL_COR = { radio: "#1F5FA8", digital: "#2C7A6B", ooh: "#B8871A", conteudo: "#7A3F8F" };
+/* painéis de LED disponíveis em cada região */
+const LED_PAINEIS = { lages: 8, urubici: 3, saojoaquim: 4, serra: 13 };
+
+const CANAIS = ["radio", "portal", "podcast", "social", "ooh"];
+const CANAIS_DIGITAIS = ["portal", "podcast", "social"];
+const CANAL_NOME = {
+  radio: "Rádio", portal: "Portal SCC10", podcast: "Podcasts",
+  social: "Redes sociais", ooh: "Painel de LED"
+};
+const CANAL_COR = {
+  radio: "#1F5FA8", portal: "#2C7A6B", podcast: "#7A3F8F",
+  social: "#B8871A", ooh: "#B23A48"
+};
+const CANAL_IC = { radio: "📻", portal: "🖥️", podcast: "🎙️", social: "📱", ooh: "🪧" };
 
 const SEGMENTOS = [
   { id: "varejo", nome: "Varejo e loja", ic: "🛍️" },
@@ -440,25 +476,33 @@ const SEGMENTOS = [
   { id: "outro", nome: "Outro segmento", ic: "➕" }
 ];
 
+/* pesos por objetivo, já desenhados para o digital ficar em ~10-13% */
 const OBJETIVOS = [
-  { id: "venda", nome: "Vender mais", sub: "Chegar em quem compra agora", ic: "📈", mix: { radio: .38, digital: .34, ooh: .14, conteudo: .14 } },
-  { id: "alcance", nome: "Ser lembrado", sub: "Marca forte na região", ic: "📣", mix: { radio: .44, digital: .22, ooh: .22, conteudo: .12 } },
-  { id: "lancar", nome: "Lançar / inaugurar", sub: "Apresentar algo novo", ic: "🚀", mix: { radio: .34, digital: .30, ooh: .22, conteudo: .14 } },
-  { id: "fluxo", nome: "Encher a loja", sub: "Fluxo e agenda cheia", ic: "🏪", mix: { radio: .36, digital: .24, ooh: .28, conteudo: .12 } },
-  { id: "marca", nome: "Institucional", sub: "Reputação e confiança", ic: "🏛️", mix: { radio: .30, digital: .24, ooh: .14, conteudo: .32 } }
+  { id: "venda", nome: "Vender mais", sub: "Chegar em quem compra agora", ic: "📈",
+    mix: { radio: .70, portal: .05, podcast: .02, social: .04, ooh: .19 } },
+  { id: "alcance", nome: "Ser lembrado", sub: "Marca forte na região", ic: "📣",
+    mix: { radio: .74, portal: .03, podcast: .02, social: .03, ooh: .18 } },
+  { id: "lancar", nome: "Lançar / inaugurar", sub: "Apresentar algo novo", ic: "🚀",
+    mix: { radio: .66, portal: .06, podcast: .02, social: .05, ooh: .21 } },
+  { id: "fluxo", nome: "Encher a loja", sub: "Fluxo e agenda cheia", ic: "🏪",
+    mix: { radio: .64, portal: .05, podcast: .02, social: .05, ooh: .24 } },
+  { id: "marca", nome: "Institucional", sub: "Reputação e confiança", ic: "🏛️",
+    mix: { radio: .62, portal: .08, podcast: .06, social: .06, ooh: .18 } }
 ];
 
+/* numa região pequena o LED e a rádio local valem mais; o digital não muda de raio */
 const AJUSTE_ESCOPO = {
-  lages: { radio: 1.15, digital: 1.0, ooh: 1.15, conteudo: 1.0 },
-  serra: { radio: 1.10, digital: 1.10, ooh: 1.15, conteudo: 1.05 },
-  sc: { radio: .85, digital: 1.30, ooh: .90, conteudo: 1.15 },
-  sul: { radio: .70, digital: 1.45, ooh: .70, conteudo: 1.20 },
-  brasil: { radio: .50, digital: 1.60, ooh: .50, conteudo: 1.25 }
+  lages: { radio: 1.00, portal: 1.00, podcast: 1.00, social: 1.00, ooh: 1.05 },
+  urubici: { radio: 1.10, portal: .90, podcast: .85, social: .95, ooh: 1.10 },
+  saojoaquim: { radio: 1.10, portal: .90, podcast: .85, social: .95, ooh: 1.10 },
+  serra: { radio: 1.00, portal: 1.10, podcast: 1.05, social: 1.05, ooh: .95 }
 };
 
-const MIN_CANAL = { radio: 700, digital: 450, ooh: 2400, conteudo: 1100 };
-const TETO_DIGITAL = 0.15;   // digital nunca passa de 15% do plano
-const MIN_EMISSORA = 300;    // abaixo disso a rádio não tem veiculação útil
+const MIN_CANAL = { radio: 700, portal: 600, podcast: 250, social: 250, ooh: 900 };
+/* menor compra possível em cada canal — o anunciante que marcou o canal tem direito a ela */
+const MENOR_UNIDADE = { radio: 350, portal: 900, podcast: 110, social: 800, ooh: 910 };
+const TETO_DIGITAL = 0.15;   // portal + podcast + redes nunca passam de 15%
+const MIN_EMISSORA = 300;
 
 /* ---------------------------------------------- programas por segmento
    O admin cadastra o programa, a emissora, os segmentos que ele atende
@@ -485,60 +529,94 @@ function programasDoSegmento(seg) {
 }
 function programaPorId(id) { return programas().find(p => p.id === id) || null; }
 
-/* ---------------------------------------------- rádios */
-function recomendadas(verba, escopoId) {
-  const base = { lages: 2, serra: 3, sc: 2, sul: 1, brasil: 1 }[escopoId] || 3;
-  if (verba < 4000) return ["clube"];
-  if (verba < 9000) return ["clube", "nevasca"].slice(0, base);
-  if (verba < 20000) return ["clube", "nevasca", "massa"].slice(0, base);
-  return ["clube", "nevasca", "massa", "gralha"].slice(0, base);
+/* ---------------------------------------------- rádios por região */
+function emissorasDaRegiao(regiaoId) {
+  return EMISSORAS.filter(e => (e.regioes || []).indexOf(regiaoId) >= 0);
+}
+function recomendadas(verba, regiaoId) {
+  const disp = emissorasDaRegiao(regiaoId);
+  if (!disp.length) return [];
+  if (verba < 4000) return [disp[0].id];
+  if (verba < 9000) return disp.slice(0, 2).map(e => e.id);
+  if (verba < 20000) return disp.slice(0, Math.min(3, disp.length)).map(e => e.id);
+  return disp.map(e => e.id);
 }
 
 /* =========================================================
    MOTOR DE PLANEJAMENTO
    ========================================================= */
-function mixDe(objetivoId, escopoId, verba) {
+function mixDe(objetivoId, regiaoId, verba, canaisSel) {
   const obj = OBJETIVOS.find(o => o.id === objetivoId) || OBJETIVOS[0];
-  const esc = ESCOPOS[escopoId] || ESCOPOS.serra;
-  const aj = AJUSTE_ESCOPO[escopoId] || AJUSTE_ESCOPO.serra;
+  const reg = ESCOPOS[regiaoId] || ESCOPOS.serra;
+  const aj = AJUSTE_ESCOPO[regiaoId] || AJUSTE_ESCOPO.lages;
+  const permitidos = (canaisSel && canaisSel.length) ? canaisSel : CANAIS.slice();
+
   const out = {};
   Object.keys(obj.mix).forEach(k => {
-    if (esc.canais.indexOf(k) < 0) return;
-    const c = esc.cob[k];
+    if (permitidos.indexOf(k) < 0) return;   // canal que o anunciante não quer
+    const c = reg.cob[k];
     if (!c) return;
     out[k] = obj.mix[k] * (aj[k] || 1);
   });
-  // verba de entrada: o que compra alcance na região é rádio, não pacote de social
-  if (verba && verba <= 4500) {
-    const entrada = verba <= 2500 ? { radio: .85, digital: .15 } : { radio: .66, digital: .15, conteudo: .19 };
-    const alt = {};
-    Object.keys(entrada).forEach(k => { if (out[k] !== undefined) alt[k] = entrada[k]; });
-    if (Object.keys(alt).length) return aplicarTetoDigital(normalizar(alt), escopoId);
+  if (!Object.keys(out).length) {
+    // nada escolhido: cai no rádio (ou no que existir na região)
+    const fallback = permitidos.filter(k => reg.cob[k])[0] || "radio";
+    out[fallback] = 1;
   }
-  return aplicarTetoDigital(normalizar(out), escopoId);
+  return aplicarTetoDigital(normalizar(out));
 }
 
-/* digital nunca acima de 15%: o excedente volta para os outros canais,
-   na proporção que o objetivo já pedia */
-function aplicarTetoDigital(mix, escopoId) {
-  const esc = ESCOPOS[escopoId];
-  const temRadio = esc.canais.indexOf("radio") >= 0;
-  if (!temRadio) return mix;              // praça sem rádio local: produto digital
-  const d = mix.digital || 0;
-  if (d <= TETO_DIGITAL + 1e-9) return mix;
-  const sobra = d - TETO_DIGITAL;
-  const outros = Object.keys(mix).filter(k => k !== "digital");
+/* portal + podcast + redes nunca acima de 15%: o excedente volta
+   para os outros canais escolhidos, na proporção que o objetivo já pedia */
+function aplicarTetoDigital(mix) {
+  const digitais = CANAIS_DIGITAIS.filter(k => mix[k] !== undefined);
+  const somaDig = digitais.reduce((a, k) => a + mix[k], 0);
+  if (somaDig <= TETO_DIGITAL + 1e-9) return mix;
+
+  const outros = Object.keys(mix).filter(k => CANAIS_DIGITAIS.indexOf(k) < 0);
+  // região sem rádio nem LED: o teto não se aplica (não há para onde mandar)
   if (!outros.length) return mix;
+
+  const sobra = somaDig - TETO_DIGITAL;
   const somaOutros = outros.reduce((a, k) => a + mix[k], 0) || 1;
-  const novo = { digital: TETO_DIGITAL };
-  outros.forEach(k => { novo[k] = mix[k] + sobra * (mix[k] / somaOutros); });
-  return normalizar(novo);
+  digitais.forEach(k => { mix[k] = mix[k] * (TETO_DIGITAL / somaDig); });
+  outros.forEach(k => { mix[k] = mix[k] + sobra * (mix[k] / somaOutros); });
+  return normalizar(mix);
 }
 
 function normalizar(w) {
   const soma = Object.keys(w).reduce((a, k) => a + w[k], 0) || 1;
   Object.keys(w).forEach(k => w[k] = w[k] / soma);
   return w;
+}
+
+function ehDigital(canal) { return CANAIS_DIGITAIS.indexOf(canal) >= 0; }
+
+/* Todo canal que o anunciante marcou tem de existir no plano, com pelo menos
+   a menor unidade que se vende. Sai do canal de maior peso. */
+function garantirMinimos(mix, verba, canaisSel) {
+  const pedidos = (canaisSel && canaisSel.length) ? canaisSel : Object.keys(mix);
+  const w = Object.assign({}, mix);
+  let guard = 0;
+  while (guard++ < 8) {
+    let precisou = false;
+    for (const c of pedidos) {
+      if (w[c] === undefined) { w[c] = 0; }
+      const alvo = Math.ceil((MENOR_UNIDADE[c] || 300) * 1.15) / verba;
+      if (w[c] < alvo - 1e-9) {
+        const faltaPeso = alvo - w[c];
+        const doador = Object.keys(w).filter(k => k !== c).sort((a, b) => w[b] - w[a])[0];
+        if (!doador || w[doador] <= faltaPeso + 0.01) continue;
+        w[doador] -= faltaPeso;
+        w[c] = alvo;
+        precisou = true;
+      }
+    }
+    if (!precisou) break;
+  }
+  // remove canais que ficaram sem peso (não pedidos e sem verba)
+  Object.keys(w).forEach(k => { if (w[k] <= 1e-9) delete w[k]; });
+  return normalizar(w);
 }
 
 /* distribui a verba respeitando o ticket mínimo de cada canal */
@@ -548,7 +626,7 @@ function distribuir(verba, mix) {
     const chaves = Object.keys(w);
     if (!chaves.length) break;
     const somaPeso = chaves.reduce((a, k) => a + w[k], 0) || 1;
-    const baixo = chaves.filter(k => (w[k] / somaPeso) * verba < MIN_CANAL[k]);
+    const baixo = chaves.filter(k => (w[k] / somaPeso) * verba < (MIN_CANAL[k] || 400));
     if (!baixo.length) break;
     if (baixo.length === Object.keys(w).length) {
       const top = chaves.slice().sort((a, b) => w[b] - w[a])[0];
@@ -562,16 +640,21 @@ function distribuir(verba, mix) {
   }
   const t = Object.keys(w).reduce((a, k) => a + w[k], 0) || 1;
   Object.keys(w).forEach(k => w[k] = w[k] / t);
-  return w;
+  return limitarMix(w);
+}
+
+function limitarMix(w) {
+  return aplicarTetoDigital(Object.assign({}, w));
 }
 
 /* ---------------------------------------------- rádio */
-function itensRadio(verba, escopoId, emissorasSel, programasSel) {
-  const ids = (emissorasSel && emissorasSel.length) ? emissorasSel : recomendadas(verba, escopoId);
-  let lista = EMISSORAS.filter(e => ids.indexOf(e.id) >= 0);
-  if (!lista.length) lista = EMISSORAS.slice(0, 1);
+function itensRadio(verba, regiaoId, emissorasSel, programasSel) {
+  const disp = emissorasDaRegiao(regiaoId);
+  if (!disp.length) return [];
+  const ids = (emissorasSel && emissorasSel.length) ? emissorasSel : recomendadas(verba, regiaoId);
+  let lista = disp.filter(e => ids.indexOf(e.id) >= 0);
+  if (!lista.length) lista = disp.slice(0, 1);
 
-  // quantas rádios a verba realmente sustenta
   let porEmissora = verba / lista.length;
   while (porEmissora < MIN_EMISSORA && lista.length > 1) {
     lista = lista.slice(0, lista.length - 1);
@@ -582,7 +665,7 @@ function itensRadio(verba, escopoId, emissorasSel, programasSel) {
   const itens = [];
 
   lista.forEach(e => {
-    const impBase = e.imp[escopoId === "lages" || escopoId === "serra" ? escopoId : "serra"];
+    const impBase = e.imp[regiaoId] || e.imp.serra || 5000;
     const prog = progs.find(p => p.emissora_id === e.id) || null;
 
     const nobreVal = porEmissora * 0.42, rotVal = porEmissora * 0.58;
@@ -612,74 +695,110 @@ function itensRadio(verba, escopoId, emissorasSel, programasSel) {
   return itens;
 }
 
-/* ---------------------------------------------- digital */
-function itensDigital(verba, escopoId) {
-  const impMes = { lages: 46000, serra: 105000, sc: 320000, sul: 900000, brasil: 3200000 };
-  const base = impMes[escopoId] || 105000;
+/* ---------------------------------------------- portal */
+function itensPortal(verba, regiaoId) {
+  const impMes = { lages: 38000, urubici: 12000, saojoaquim: 15000, serra: 62000 };
+  const base = impMes[regiaoId] || 38000;
   const itens = [];
   let rest = verba;
   const pacotes = [
-    { produto: "Banner no portal SCC10 · home", preco: 3200, un: "mês", imp: base, max: 1 },
-    { produto: "Pacote social · post + 5 stories + 1 reels", preco: 2400, un: "pacote", imp: Math.round(base * 0.55), max: 1 },
-    { produto: "Matéria patrocinada no portal + redes", preco: 1800, un: "publicação", imp: Math.round(base * 0.35), max: 2 },
-    { produto: "Podcast SCC · pré-roll 15″", preco: 55, un: "inserção", imp: 420, max: 24 }
+    { produto: "Banner de coluna interna", preco: 900, un: "mês", imp: Math.round(base * 0.22), max: 2 },
+    { produto: "Matéria patrocinada no portal", preco: 1800, un: "publicação", imp: Math.round(base * 0.35), max: 2 },
+    { produto: "Banner no portal SCC10 · home", preco: 3200, un: "mês", imp: base, max: 1 }
   ];
   pacotes.forEach(p => {
     const cabe = Math.floor(rest / p.preco);
     const q = Math.min(cabe, p.max);
     if (q > 0) {
-      itens.push({ canal: "digital", emissora_id: null, emissora: "SCC Digital", produto: p.produto, qtd: q, unidade: p.un, preco: p.preco, total: q * p.preco, impressoes: q * p.imp, obs: "" });
+      itens.push({ canal: "portal", emissora_id: null, emissora: "SCC10", produto: p.produto, qtd: q, unidade: p.un, preco: p.preco, total: q * p.preco, impressoes: q * p.imp, obs: "" });
       rest -= q * p.preco;
     }
   });
-  if (rest >= 250) {
-    itens.push({
-      canal: "digital", emissora_id: null, emissora: "SCC Digital",
-      produto: "Mídia paga nas redes (impulsionamento)", qtd: 1, unidade: "verba",
-      preco: rest, total: rest, impressoes: Math.round(rest * 11), obs: "segmentação por raio e interesse", flex: true
-    });
-    rest = 0;
+  if (rest >= 100) {
+    itens.push({ canal: "portal", emissora_id: null, emissora: "SCC10", produto: "Verba extra no portal", qtd: 1, unidade: "verba", preco: rest, total: rest, impressoes: Math.round(rest * 9), obs: "distribuída pelo executivo", flex: true });
   }
   return itens;
 }
 
-/* ---------------------------------------------- OOH */
-function itensOOH(verba, escopoId) {
-  const esc = ESCOPOS[escopoId];
-  if (!esc || !esc.cob.ooh) return [];
-  const unit = 130;
-  const impPorPainelDia = escopoId === "lages" ? 3200 : escopoId === "serra" ? 2600 : 1100;
-  const maxPaineis = clamp(Math.floor(verba / (unit * 30)) || 1, 1, 8);
-  const dias = clamp(Math.floor(verba / (unit * maxPaineis) / 7) * 7, 0, 28);
-  if (dias < 7) return [];
-  const q = maxPaineis * dias;
-  return [{
-    canal: "ooh", emissora_id: null, emissora: "Circuito de LED",
-    produto: `Rede de LED · ${maxPaineis} ${maxPaineis > 1 ? "painéis" : "painel"} × ${dias} dias`,
-    qtd: q, unidade: "painel-dia", preco: unit, total: q * unit,
-    impressoes: q * impPorPainelDia, obs: "peça em arte vertical 9:16"
-  }];
-}
-
-/* ---------------------------------------------- conteúdo */
-function itensConteudo(verba, escopoId) {
+/* ---------------------------------------------- podcasts */
+function itensPodcast(verba, regiaoId) {
   const itens = [];
+  const pod = 1500, pre = 55;
   let rest = verba;
-  const pauta = 2600, pod = 1500, corte = 300;
-  if (rest >= pauta) {
-    itens.push({ canal: "conteudo", emissora_id: null, emissora: "Redação SCC10", produto: "Branded content · matéria longa + cortes", qtd: 1, unidade: "pauta", preco: pauta, total: pauta, impressoes: escopoId === "lages" ? 9000 : escopoId === "serra" ? 22000 : 70000, obs: "texto, foto e aprovação em 2 dias" });
-    rest -= pauta;
+  if (verba < pod && verba >= pre) {
+    const q = Math.floor(verba / pre);
+    return [{ canal: "podcast", emissora_id: null, emissora: "Podcasts SCC", produto: "Pré-roll 15″", qtd: q, unidade: "inserção", preco: pre, total: q * pre, impressoes: q * 320, obs: "" }];
   }
   if (rest >= pod) {
     const eps = Math.min(4, Math.floor(rest / pod));
-    itens.push({ canal: "conteudo", emissora_id: null, emissora: "Podcasts SCC", produto: "Episódio de podcast patrocinado (menção 60″)", qtd: eps, unidade: "episódio", preco: pod, total: eps * pod, impressoes: eps * 3800, obs: "" });
+    itens.push({ canal: "podcast", emissora_id: null, emissora: "Podcasts SCC", produto: "Episódio patrocinado (menção 60″)", qtd: eps, unidade: "episódio", preco: pod, total: eps * pod, impressoes: eps * 3200, obs: "" });
     rest -= eps * pod;
   }
-  if (rest >= corte) {
-    const cortes = Math.floor(rest / corte);
-    itens.push({ canal: "conteudo", emissora_id: null, emissora: "SCC Digital", produto: "Adaptação de peças para redes", qtd: cortes, unidade: "peça", preco: corte, total: cortes * corte, impressoes: cortes * 120, obs: "arte e legenda", flex: itens.length === 0 });
+  if (rest >= pre) {
+    const q = Math.floor(rest / pre);
+    itens.push({ canal: "podcast", emissora_id: null, emissora: "Podcasts SCC", produto: "Pré-roll 15″", qtd: q, unidade: "inserção", preco: pre, total: q * pre, impressoes: q * 320, obs: "" });
+    rest -= q * pre;
+  }
+  if (rest >= 50) {
+    itens.push({ canal: "podcast", emissora_id: null, emissora: "Podcasts SCC", produto: "Verba extra em podcast", qtd: 1, unidade: "verba", preco: rest, total: rest, impressoes: Math.round(rest * 6), obs: "", flex: true });
   }
   return itens;
+}
+
+/* ---------------------------------------------- redes sociais */
+function itensSocial(verba, regiaoId) {
+  const baseImp = { lages: 42000, urubici: 16000, saojoaquim: 19000, serra: 78000 };
+  const base = baseImp[regiaoId] || 42000;
+  const itens = [];
+  let rest = verba;
+  const pacotes = [
+    { produto: "Reels extra", preco: 800, un: "peça", imp: Math.round(base * 0.18), max: 3 },
+    { produto: "Pacote social · post + 5 stories + 1 reels", preco: 2400, un: "pacote", imp: Math.round(base * 0.55), max: 1 }
+  ];
+  pacotes.forEach(p => {
+    const cabe = Math.floor(rest / p.preco);
+    const q = Math.min(cabe, p.max);
+    if (q > 0) {
+      itens.push({ canal: "social", emissora_id: null, emissora: "SCC Digital", produto: p.produto, qtd: q, unidade: p.un, preco: p.preco, total: q * p.preco, impressoes: q * p.imp, obs: "" });
+      rest -= q * p.preco;
+    }
+  });
+  if (rest >= 200) {
+    itens.push({ canal: "social", emissora_id: null, emissora: "SCC Digital", produto: "Impulsionamento (mídia paga)", qtd: 1, unidade: "verba", preco: rest, total: rest, impressoes: Math.round(rest * 11), obs: "raio de segmentação e interesse", flex: true });
+  }
+  return itens;
+}
+
+/* ---------------------------------------------- painel de LED */
+function itensOOH(verba, regiaoId) {
+  const reg = ESCOPOS[regiaoId];
+  if (!reg || !reg.cob.ooh) return [];
+  const disponiveis = LED_PAINEIS[regiaoId] || 4;
+  const unit = 130;
+  const impPorPainelDia = { lages: 3200, urubici: 1500, saojoaquim: 1700, serra: 2400 }[regiaoId] || 2000;
+
+  const maxPaineis = clamp(Math.floor(verba / (unit * 30)) || 1, 1, disponiveis);
+  const dias = clamp(Math.floor(verba / (unit * maxPaineis) / 7) * 7, 0, 28);
+  if (dias < 7) {
+    // verba pequena: pelo menos uma semana num painel
+    if (verba >= unit * 7) {
+      return [{
+        canal: "ooh", emissora_id: null, emissora: "Circuito de LED · " + reg.curto,
+        produto: `Painéis de LED · 1 painel × 7 dias`, qtd: 7, unidade: "painel-dia",
+        preco: unit, total: 7 * unit, impressoes: 7 * impPorPainelDia,
+        obs: "arte vertical 9:16 · " + reg.nome
+      }];
+    }
+    return [];
+  }
+
+  const q = maxPaineis * dias;
+  return [{
+    canal: "ooh", emissora_id: null, emissora: "Circuito de LED · " + reg.curto,
+    produto: `Painéis de LED · ${maxPaineis} ${maxPaineis > 1 ? "painéis" : "painel"} × ${dias} dias`,
+    qtd: q, unidade: "painel-dia", preco: unit, total: q * unit,
+    impressoes: q * impPorPainelDia, obs: "arte vertical 9:16 · " + reg.nome
+  }];
 }
 
 /* ---------------------------------------------- fechamento da verba */
@@ -701,14 +820,52 @@ function enxugar(itens, alvo) {
   return itens.filter(i => i.total > 0.5);
 }
 
-function reforcar(itens, falta, mix, escopoId, verba) {
-  const canais = Object.keys(mix);
-  const tetoDigital = ESCOPOS[escopoId].canais.indexOf("radio") >= 0;
+/* trava do teto digital sobre o que foi REALMENTE comprado */
+function travarDigital(itens, verba) {
+  const teto = verba * TETO_DIGITAL;
+  const naoDigitais = itens.filter(i => !ehDigital(i.canal));
+  if (!naoDigitais.length) return itens;         // região só digital: teto não se aplica
+  let dig = itens.filter(i => ehDigital(i.canal));
+  let total = dig.reduce((a, i) => a + i.total, 0);
+  if (total <= teto + 0.5) return itens;
+
+  let guard = 0;
+  while (total > teto + 0.5 && guard++ < 200) {
+    let cand = dig.slice().sort((a, b) => b.total - a.total).find(i => i.qtd > 1 && i.preco > 0);
+    if (!cand) {
+      const disp = dig.slice().sort((a, b) => a.total - b.total)[0];
+      if (!disp) break;
+      itens = itens.filter(i => i !== disp);
+      dig = itens.filter(i => ehDigital(i.canal));
+      total = dig.reduce((a, i) => a + i.total, 0);
+      continue;
+    }
+    if (cand.unidade === "verba") {
+      cand.total = Math.max(cand.preco, cand.total - Math.min(cand.total - cand.preco, cand.total - (teto - (total - cand.total))));
+      cand.preco = cand.total;
+      cand.impressoes = Math.round(cand.total * 9);
+    } else {
+      cand.qtd -= 1;
+      const antes = cand.total;
+      cand.total = cand.qtd * cand.preco;
+      if (cand.impressoes) cand.impressoes = Math.round(cand.impressoes * (cand.total / (antes || 1)));
+    }
+    dig = itens.filter(i => ehDigital(i.canal));
+    total = dig.reduce((a, i) => a + i.total, 0);
+  }
+  return itens.filter(i => i.total > 0.5);
+}
+
+/* usa o que sobrou, sempre fora do digital quando ele já bateu o teto */
+function reforcar(itens, falta, mix, regiaoId, verba) {
+  const canais = Object.keys(mix).sort((a, b) => (mix[b] || 0) - (mix[a] || 0));
+  const dTem = () => itens.filter(i => ehDigital(i.canal)).reduce((a, i) => a + i.total, 0);
+  const dCabe = () => Math.max(0, verba * TETO_DIGITAL - dTem());
 
   for (const c of canais) {
     if (falta <= 0.5) break;
+    if (ehDigital(c)) continue;      // digital cresce só no fim, se houver espaço
     if (c === "radio") {
-      // espalha entre as rádios que estão no plano
       const alvos = itens.filter(i => i.canal === "radio" && i.unidade === "inserção");
       if (alvos.length) {
         const cota = falta / alvos.length;
@@ -721,142 +878,103 @@ function reforcar(itens, falta, mix, escopoId, verba) {
           }
         });
       }
-    } else if (c === "digital") {
-      // respeita o teto: só completa o digital até 15% do plano
-      const jaTem = itens.filter(i => i.canal === "digital").reduce((a, i) => a + i.total, 0);
-      const espaco = tetoDigital ? Math.max(0, verba * TETO_DIGITAL - jaTem) : falta;
-      if (espaco < 100) continue;
-      const daVez = Math.min(falta, espaco);
-      const f = itens.find(i => i.canal === "digital" && i.flex);
-      if (f) { f.total += daVez; f.preco = f.total; f.impressoes = Math.round(f.total * 11); falta -= daVez; }
-      else if (daVez >= 250) {
-        itens.push({ canal: "digital", emissora_id: null, emissora: "SCC Digital", produto: "Mídia paga nas redes (impulsionamento)", qtd: 1, unidade: "verba", preco: daVez, total: daVez, impressoes: Math.round(daVez * 11), obs: "segmentação por raio e interesse", flex: true });
-        falta -= daVez;
-      }
     } else if (c === "ooh") {
       const alvo = itens.find(i => i.canal === "ooh");
       if (alvo) {
-        const unit = 130;
-        const prime = Math.max(1, Math.round(alvo.qtd / 30) || 1);
-        const add = Math.floor(falta / (unit * prime));
-        if (add > 0) {
+        const disponiveis = LED_PAINEIS[regiaoId] || 4;
+        const paineis = Math.max(1, Math.round(alvo.qtd / Math.max(1, Math.round(alvo.qtd / 28) || 1)));
+        const add = Math.floor(falta / (130 * paineis));
+        const diasAtuais = Math.round(alvo.qtd / paineis);
+        const espacoDias = 28 - diasAtuais;
+        const addReal = Math.min(add, Math.max(0, espacoDias));
+        if (addReal > 0) {
           const impU = alvo.impressoes / (alvo.qtd || 1);
-          alvo.qtd += add * prime;
-          alvo.total += add * prime * unit;
-          alvo.impressoes += add * prime * impU;
-          alvo.produto = `Rede de LED · ${prime} ${prime > 1 ? "painéis" : "painel"} × ${Math.round(alvo.qtd / prime)} dias`;
-          falta -= add * prime * unit;
+          alvo.qtd += addReal * paineis;
+          alvo.total += addReal * paineis * 130;
+          alvo.impressoes += addReal * paineis * impU;
+          alvo.produto = `Painéis de LED · ${paineis} ${paineis > 1 ? "painéis" : "painel"} × ${diasAtuais + addReal} dias`;
+          falta -= addReal * paineis * 130;
         }
       }
-    } else if (c === "conteudo") {
-      const alvo = itens.find(i => i.canal === "conteudo" && i.unidade === "peça")
-        || itens.find(i => i.canal === "conteudo");
-      if (alvo) {
-        const q = Math.floor(falta / alvo.preco);
-        if (q > 0) {
-          const impU = alvo.impressoes / (alvo.qtd || 1);
-          alvo.qtd += q; alvo.total += q * alvo.preco; alvo.impressoes += impU * q;
-          falta -= q * alvo.preco;
-        }
+    }
+  }
+
+  // ainda sobrou: digital, mas só até o teto
+  if (falta > 0.5) {
+    const espaco = dCabe();
+    const usar = Math.min(falta, espaco);
+    if (usar >= 100) {
+      // só usa digital que o anunciante REALMENTE escolheu
+      const canalDig = CANAIS_DIGITAIS.filter(c => mix[c] !== undefined)[0] || null;
+      if (!canalDig) { return falta; }
+      const f = itens.find(i => i.flex && ehDigital(i.canal));
+      if (f) { f.total += usar; f.preco = f.total; f.impressoes = Math.round(f.total * 9); }
+      else {
+        itens.push({ canal: canalDig || "social", emissora_id: null, emissora: "SCC Digital", produto: "Verba extra em digital", qtd: 1, unidade: "verba", preco: usar, total: usar, impressoes: Math.round(usar * 9), obs: "", flex: true });
       }
+      falta -= usar;
     }
   }
   return falta;
 }
 
-
-/* garante o teto de digital sobre os pesos finais (depois de distribuir) */
-function limitarMix(w, escopoId) {
-  const esc = ESCOPOS[escopoId];
-  if (esc.canais.indexOf("radio") < 0 || w.digital === undefined) return w;
-  if (w.digital <= TETO_DIGITAL + 1e-9) return w;
-  const excesso = w.digital - TETO_DIGITAL;
-  const outros = Object.keys(w).filter(k => k !== "digital");
-  if (!outros.length) return w;
-  const soma = outros.reduce((a, k) => a + w[k], 0) || 1;
-  w.digital = TETO_DIGITAL;
-  outros.forEach(k => { w[k] = w[k] + excesso * (w[k] / soma); });
-  const t = Object.keys(w).reduce((a, k) => a + w[k], 0) || 1;
-  Object.keys(w).forEach(k => { w[k] = w[k] / t; });
-  return w;
-}
-
-/* trava final: o que foi realmente comprado em digital não passa de 15% */
-function travarDigital(itens, verba, escopoId) {
-  const esc = ESCOPOS[escopoId];
-  if (esc.canais.indexOf("radio") < 0) return itens;
-  const teto = verba * TETO_DIGITAL;
-  let dig = itens.filter(i => i.canal === "digital");
-  let total = dig.reduce((a, i) => a + i.total, 0);
-  if (total <= teto + 0.5) return itens;
-
-  let guard = 0;
-  while (total > teto + 0.5 && guard++ < 200) {
-    // tira do item mais caro primeiro, mantendo ao menos 1 unidade
-    let cand = dig.slice().sort((a, b) => b.total - a.total).find(i => i.qtd > 1 && i.preco > 0);
-    if (!cand) {
-      // pacotes fechados (qtd 1) não reduzem: sai o de menor valor, o mais dispensável
-      const disp = dig.slice().sort((a, b) => a.total - b.total)[0];
-      if (!disp) break;
-      itens = itens.filter(i => i !== disp);
-      dig = itens.filter(i => i.canal === "digital");
-      total = dig.reduce((a, i) => a + i.total, 0);
-      continue;
-    }
-    if (cand.unidade === "verba") {
-      const corte = Math.min(cand.total - cand.preco, cand.total - (teto - (total - cand.total)));
-      cand.total -= Math.max(0, corte);
-      cand.preco = cand.total;
-    } else {
-      cand.qtd -= 1;
-      const antes = cand.total;
-      cand.total = cand.qtd * cand.preco;
-      if (cand.impressoes) cand.impressoes = Math.round(cand.impressoes * (cand.total / (antes || 1)));
-    }
-    dig = itens.filter(i => i.canal === "digital");
-    total = dig.reduce((a, i) => a + i.total, 0);
-  }
-  return itens.filter(i => i.total > 0.5);
-}
-
 /* ---------------------------------------------- plano */
 function planejar(entrada) {
   const verba = entrada.budget;
-  const escopoId = entrada.abrangencia;
-  const esc = ESCOPOS[escopoId];
-  const mix = limitarMix(distribuir(verba, mixDe(entrada.objetivo, escopoId, verba)), escopoId);
+  const regiaoId = entrada.abrangencia;
+  const reg = ESCOPOS[regiaoId];
+  const mixBase = distribuir(verba, mixDe(entrada.objetivo, regiaoId, verba, entrada.canais));
+  const mix = garantirMinimos(mixBase, verba, entrada.canais);
 
   let itens = [];
   Object.keys(mix).forEach(canal => {
     const v = mix[canal] * verba;
-    if (canal === "radio") itens = itens.concat(itensRadio(v, escopoId, entrada.emissoras, entrada.programas));
-    if (canal === "digital") itens = itens.concat(itensDigital(v, escopoId));
-    if (canal === "ooh") itens = itens.concat(itensOOH(v, escopoId));
-    if (canal === "conteudo") itens = itens.concat(itensConteudo(v, escopoId));
+    if (canal === "radio") itens = itens.concat(itensRadio(v, regiaoId, entrada.emissoras, entrada.programas));
+    if (canal === "portal") itens = itens.concat(itensPortal(v, regiaoId));
+    if (canal === "podcast") itens = itens.concat(itensPodcast(v, regiaoId));
+    if (canal === "social") itens = itens.concat(itensSocial(v, regiaoId));
+    if (canal === "ooh") itens = itens.concat(itensOOH(v, regiaoId));
   });
 
   itens = enxugar(itens, verba);
 
   let total = itens.reduce((a, i) => a + i.total, 0);
   let falta = verba - total;
-  if (falta > 0.5) falta = reforcar(itens, falta, mix, escopoId, verba);
+  if (falta > 0.5) falta = reforcar(itens, falta, mix, regiaoId, verba);
 
+  // fecha a verba com unidades inteiras nos canais que o anunciante escolheu
+  for (let t = 0; t < 10 && falta > 0.5; t++) {
+    const cands = itens
+      .filter(i => (!ehDigital(i.canal) || dCabeDigital(itens, verba) > 1) && i.unidade !== "verba" && i.preco > 0)
+      .sort((a, b) => b.total - a.total);
+    let feito = false;
+    for (const c of cands) {
+      const q = Math.floor(falta / c.preco);
+      if (q > 0) {
+        const impU = c.qtd ? c.impressoes / c.qtd : 0;
+        c.qtd += q; c.total += q * c.preco; c.impressoes += impU * q;
+        falta -= q * c.preco;
+        feito = true;
+        break;
+      }
+    }
+    if (!feito) break;
+  }
+
+  // ainda sobrou: usa a reserva (mesmo em digital, respeitando o teto)
   if (falta > 1) {
-    for (let tent = 0; tent < 6 && falta > 1; tent++) {
-      const dTem = itens.filter(i => i.canal === "digital").reduce((a, i) => a + i.total, 0);
-      const dCabe = TETO_DIGITAL * verba - dTem;
-      const canais = Object.keys(mix)
-        .filter(c => c !== "digital" || dCabe > 1)
-        .sort((a, b) => (mix[b] || 0) - (mix[a] || 0));
-      const alvoCanal = canais.length ? canais[0] : "radio";
+    const digitaisDisp = CANAIS_DIGITAIS.filter(c => mix[c] !== undefined);
+    const alvoCanal = digitaisDisp.length && dCabeDigital(itens, verba) >= falta
+      ? digitaisDisp[0]
+      : Object.keys(mix).sort((a, b) => (mix[b] || 0) - (mix[a] || 0))[0] || "radio";
+    const usar = ehDigital(alvoCanal) ? Math.min(falta, Math.max(0, dCabeDigital(itens, verba))) : falta;
+    if (usar > 1) {
       let flex = itens.find(i => i.flex);
       if (!flex) {
-        flex = { canal: alvoCanal, emissora_id: null, emissora: "SCC Serra", produto: "Reserva técnica do plano", qtd: 1, unidade: "verba", preco: 0, total: 0, impressoes: 0, obs: "distribuída pelo executivo na praça de maior retorno", flex: true };
+        flex = { canal: alvoCanal, emissora_id: null, emissora: "SCC Serra", produto: "Reserva técnica do plano", qtd: 1, unidade: "verba", preco: 0, total: 0, impressoes: 0, obs: "distribuída pelo executivo na região", flex: true };
         itens.push(flex);
       }
       const impMedio = itens.filter(i => !i.flex && i.total > 0).reduce((a, i) => a + i.impressoes / i.total, 0) / Math.max(1, itens.filter(i => !i.flex && i.total > 0).length);
-      const usar = (alvoCanal === "digital") ? Math.min(falta, Math.max(0, dCabe)) : falta;
-      if (usar <= 1) { falta = 0; break; }
       flex.total += usar;
       flex.preco = flex.total;
       flex.impressoes = Math.round(flex.total * (impMedio || 8));
@@ -864,55 +982,51 @@ function planejar(entrada) {
     }
   }
 
-  const res = itens.find(i => i.flex && i.produto === "Reserva técnica do plano");
-  if (res && res.total < 60) {
+  // resto menor que o preço de uma peça: entra no item de maior valor
+  const resta = verba - itens.reduce((a, i) => a + i.total, 0);
+  if (resta > 0.5) {
     const maior = itens.filter(i => !i.flex).sort((a, b) => b.total - a.total)[0];
     if (maior) {
       const impU = maior.qtd ? maior.impressoes / maior.qtd : 0;
-      maior.total += res.total;
-      maior.impressoes += impU * (res.total / (maior.preco || 1));
-      maior.obs = (maior.obs ? maior.obs + " · " : "") + "inclui arredondamento de verba";
-      itens = itens.filter(i => i !== res);
+      maior.total += resta;
+      maior.impressoes += impU * (resta / (maior.preco || 1));
+      if (resta < 60) maior.obs = (maior.obs ? maior.obs + " · " : "") + "inclui arredondamento de verba";
     }
   }
 
-  // teto do digital pela última vez, depois de tudo fechado:
-  // o que sair do digital volta para o rádio, que é o canal de maior peso
-  const antesTrava = itens.reduce((a, i) => a + i.total, 0);
-  itens = travarDigital(itens, verba, escopoId);
-  const depoisTrava = itens.reduce((a, i) => a + i.total, 0);
-  const devolver = antesTrava - depoisTrava;
+  // teto do digital pela última vez; o que sair volta para rádio/LED
+  const antes = itens.reduce((a, i) => a + i.total, 0);
+  itens = travarDigital(itens, verba);
+  const devolver = antes - itens.reduce((a, i) => a + i.total, 0);
   if (devolver > 1) {
-    const radio = itens.filter(i => i.canal === "radio" && i.unidade === "inserção");
-    if (radio.length) {
-      const cota = devolver / radio.length;
-      radio.forEach(alvo => {
-        const q = Math.floor(cota / alvo.preco / 4) * 4;
-        if (q > 0) {
-          const impU = alvo.impressoes / (alvo.qtd || 1);
-          alvo.qtd += q; alvo.total += q * alvo.preco; alvo.impressoes += q * impU;
-        }
-      });
-    }
-    const sobra = verba - itens.reduce((a, i) => a + i.total, 0);
+    const alvo = itens.filter(i => (i.canal === "radio" || i.canal === "ooh") && i.qtd > 0)
+      .sort((a, b) => b.total - a.total)[0];
+    let sobra = verba - itens.reduce((a, i) => a + i.total, 0);
     if (sobra > 1) {
-      const maior = itens.filter(i => !i.flex).sort((a, b) => b.total - a.total)[0];
-      if (maior) {
-        const impU = maior.qtd ? maior.impressoes / maior.qtd : 0;
-        maior.total += sobra;
-        maior.impressoes += impU * (sobra / (maior.preco || 1));
+      if (alvo) {
+        const impU = alvo.qtd ? alvo.impressoes / alvo.qtd : 0;
+        const q = Math.floor(sobra / (alvo.preco || 1));
+        if (q > 0) { alvo.qtd += q; alvo.total += q * alvo.preco; alvo.impressoes += impU * q; sobra -= q * alvo.preco; }
+      }
+      if (sobra > 0.5) {
+        const maior = itens.filter(i => !i.flex && !ehDigital(i.canal)).sort((a, b) => b.total - a.total)[0];
+        if (maior) {
+          const impU = maior.qtd ? maior.impressoes / maior.qtd : 0;
+          maior.total += sobra;
+          maior.impressoes += impU * (sobra / (maior.preco || 1));
+        }
       }
     }
   }
 
   itens.forEach(i => { i.pct = i.total / verba; });
 
-  const pool = esc.pool;
+  const pool = reg.pool;
   const porCanal = {};
   itens.forEach(i => { porCanal[i.canal] = (porCanal[i.canal] || 0) + i.impressoes; });
   let naoAlcancado = 1;
   Object.keys(porCanal).forEach(c => {
-    const cob = esc.cob[c] || 0;
+    const cob = reg.cob[c] || 0;
     if (!cob) return;
     const pg = pool * cob;
     const rg = pg * (1 - Math.exp(-(porCanal[c] || 0) / (pg * 1.7)));
@@ -925,6 +1039,7 @@ function planejar(entrada) {
 
   const dist = {};
   itens.forEach(i => { dist[i.canal] = (dist[i.canal] || 0) + i.total; });
+  const pctDigital = CANAIS_DIGITAIS.reduce((a, c) => a + (dist[c] || 0), 0) / verba;
 
   return {
     entrada, itens, dist, mix,
@@ -936,8 +1051,14 @@ function planejar(entrada) {
     cobertura: alcance / pool,
     emissoras: (entrada.emissoras && entrada.emissoras.length) ? entrada.emissoras.slice() : null,
     programas: (entrada.programas || []).slice(),
-    pctDigital: (dist.digital || 0) / verba
+    canais: Object.keys(mix),
+    pctDigital: pctDigital
   };
+}
+
+function dCabeDigital(itens, verba) {
+  const tem = itens.filter(i => ehDigital(i.canal)).reduce((a, i) => a + i.total, 0);
+  return Math.max(0, verba * TETO_DIGITAL - tem);
 }
 
 /* =========================================================
@@ -957,10 +1078,12 @@ const S = {
   contato: { nome: "", whatsapp: "", email: "" },
   plano: null,
   obs: "",
+  canais: ["radio", "portal", "podcast", "social", "ooh"],
   emissoras: [],        // vazio = recomendação automática
   programas: [],        // programas escolhidos (opcional)
   _tocouEmissora: false,
-  _erroEmissora: false
+  _erroEmissora: false,
+  _erroCanal: false
 };
 const VERBAS = [1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000, 10000, 12000, 15000, 20000, 25000, 30000, 40000, 50000, 60000, 80000, 100000, 150000];
 
@@ -983,12 +1106,12 @@ function viewHome() {
   <section class="hero">
     <div class="wrap hero-in">
       <div>
-        <span class="hero-tag">Rádio · Portal · LED · Social</span>
+        <span class="hero-tag">Rádio · Portal · Podcast · Redes · LED</span>
         <h1>Anuncie na serra em <em>2 minutos</em>.</h1>
-        <p class="lead">Diga o que você vende, onde quer aparecer e quanto pode investir. O portal monta seu plano de mídia na hora e entrega para um executivo da SCC Serra.</p>
+        <p class="lead">Escolha a região, os canais e o quanto pode investir. O portal monta o plano de mídia na hora — com as rádios e os painéis de LED daquela região — e entrega para um executivo da SCC Serra.</p>
         <div class="hero-acts">
           <button class="btn btn-gold btn-lg" data-go="plano">Montar meu plano</button>
-          <button class="btn btn-quiet btn-lg" data-go="plano">Ver as rádios</button>
+          <button class="btn btn-quiet btn-lg" data-go="plano">Ver as regiões</button>
         </div>
         <div class="hero-note"><span class="dot-ok"></span> Sem cadastro, sem compromisso, sem cartão.</div>
       </div>
@@ -1009,9 +1132,9 @@ function viewHome() {
 
   <section class="strip">
     <div class="wrap strip-in">
-      <div><b class="tnum">4</b><span>emissoras de rádio na região</span></div>
-      <div><b class="tnum">520 mil</b><span>pessoas na área de cobertura</span></div>
-      <div><b class="tnum">+1,2 mi</b><span>páginas vistas no portal por mês</span></div>
+      <div><b class="tnum">4</b><span>emissoras de rádio</span></div>
+      <div><b class="tnum">4</b><span>regiões: Lages, Urubici, São Joaquim e toda a serra</span></div>
+      <div><b class="tnum">28</b><span>painéis de LED nas quatro regiões</span></div>
       <div><b class="tnum">24 h</b><span>para um executivo responder</span></div>
     </div>
   </section>
@@ -1024,9 +1147,9 @@ function viewHome() {
         <p>Três perguntas e um orçamento. O resto é com a gente.</p>
       </div>
       <div class="how">
-        <div class="how-c"><span class="how-n">01</span><div class="how-ic">🏪</div><h3>Diga o que você vende</h3><p>Segmento, cidade e o que você quer atingir: vender mais, ser lembrado, inaugurar.</p></div>
-        <div class="how-c"><span class="how-n">02</span><div class="how-ic">🎚️</div><h3>Escolha a verba</h3><p>De R$ 1.500 a R$ 150 mil por mês. O portal mostra o que cada faixa entrega de verdade.</p></div>
-        <div class="how-c"><span class="how-n">03</span><div class="how-ic">📄</div><h3>Receba a pré-proposta</h3><p>Peças, inserções, alcance e cronograma na tela. Um executivo confirma a disponibilidade e fecha com você.</p></div>
+        <div class="how-c"><span class="how-n">01</span><div class="how-ic">🏪</div><h3>Diga o que você vende</h3><p>Segmento, cidade e o que quer atingir: vender mais, ser lembrado, inaugurar.</p></div>
+        <div class="how-c"><span class="how-n">02</span><div class="how-ic">🗺️</div><h3>Escolha região e canais</h3><p>Lages, Urubici, São Joaquim ou a serra inteira. Rádio, portal, podcast, redes e LED — só as rádios e os painéis que existem ali.</p></div>
+        <div class="how-c"><span class="how-n">03</span><div class="how-ic">📄</div><h3>Receba a pré-proposta</h3><p>Verba, peças, inserções e alcance na tela. Um executivo confirma disponibilidade e fecha com você.</p></div>
       </div>
     </div>
   </section>
@@ -1034,16 +1157,16 @@ function viewHome() {
   <section class="sec" style="padding-top:0">
     <div class="wrap">
       <div class="sec-h">
-        <span class="kicker">O que está no pacote</span>
-        <h2>Cinco lugares, uma conta só.</h2>
-        <p>Você contrata um plano; a distribuição entre rádio, digital, LED e conteúdo é o que a gente sabe fazer.</p>
+        <span class="kicker">Você escolhe</span>
+        <h2>Cinco canais. Um plano só.</h2>
+        <p>Marque o que quer no seu plano. Portal, podcast e redes juntos ficam no máximo em 15% do investimento — o resto vai para rádio e LED, que é o que dá alcance na região.</p>
       </div>
       <div class="inv">
-        <div class="inv-c"><span class="k">Rádio</span><b>Clube · Massa · Nevasca · Gralha</b><p>Spot 30″, testemunhal e patrocínio de programa no horário de maior audiência.</p></div>
-        <div class="inv-c"><span class="k">Portal</span><b>SCC10</b><p>Banner na home, matéria patrocinada e conteúdo com a redação.</p></div>
-        <div class="inv-c"><span class="k">Social</span><b>Instagram e Facebook</b><p>Post, stories, reels e impulsionamento com raio de segmentação.</p></div>
-        <div class="inv-c"><span class="k">OOH</span><b>Circuito de LED</b><p>Painéis nas ruas de maior fluxo, arte vertical, troca semanal.</p></div>
-        <div class="inv-c"><span class="k">Conteúdo</span><b>Podcasts e branded</b><p>Menção em podcast, matéria longa e cortes para as redes.</p></div>
+        <div class="inv-c"><span class="k">Rádio</span><b>Clube · Massa · Nevasca · Gralha</b><p>Spot 30″ no horário nobre e no rotativo, ou dentro de um programa do seu segmento.</p></div>
+        <div class="inv-c"><span class="k">Portal</span><b>SCC10</b><p>Banner na home, banner de coluna e matéria patrocinada.</p></div>
+        <div class="inv-c"><span class="k">Podcast</span><b>Podcasts SCC</b><p>Pré-roll de 15″ e episódio patrocinado com menção.</p></div>
+        <div class="inv-c"><span class="k">Redes sociais</span><b>Instagram e Facebook</b><p>Post, stories, reels e impulsionamento com raio de segmentação.</p></div>
+        <div class="inv-c"><span class="k">Painel de LED</span><b>Lages · Urubici · São Joaquim</b><p>Painéis nas ruas de maior fluxo da região, arte vertical 9:16.</p></div>
       </div>
     </div>
   </section>
@@ -1064,13 +1187,13 @@ function viewHome() {
 /* =========================================================
    WIZARD
    ========================================================= */
-const PASSOS = ["Negócio", "Objetivo", "Abrangência", "Rádios", "Verba", "Contato"];
+const PASSOS = ["Negócio", "Objetivo", "Região", "Canais", "Rádio e LED", "Verba", "Contato"];
 
 function side() {
   const verba = VERBAS[S.budgetIdx];
   const pra = ESCOPOS[S.abrangencia];
   const obj = OBJETIVOS.find(o => o.id === S.objetivo);
-  const p = S.objetivo ? planejar({ budget: verba, abrangencia: S.abrangencia, objetivo: S.objetivo, prazo: S.prazo, emissoras: S.emissoras, programas: S.programas }) : null;
+  const p = S.objetivo ? planejar({ budget: verba, abrangencia: S.abrangencia, objetivo: S.objetivo, prazo: S.prazo, emissoras: S.emissoras, programas: S.programas, canais: S.canais }) : null;
   const mix = p ? p.dist : null;
   const bars = mix ? Object.keys(mix).map(c => `<i style="background:${CANAL_COR[c]};width:${(mix[c] / verba * 100).toFixed(2)}%"></i>`).join("") : "";
   const list = mix ? Object.keys(mix).map(c => `<div class="mixitem"><i style="background:${CANAL_COR[c]}"></i>${CANAL_NOME[c]}<b class="tnum">${brl(mix[c])}</b></div>`).join("") : "";
@@ -1085,7 +1208,8 @@ function side() {
       <div class="side-row"><span>Frequência média</span><b class="tnum">${p ? p.frequencia.toFixed(1) + "×" : "—"}</b></div>
       <div class="side-row"><span>CPM</span><b class="tnum">${p ? brl2(p.cpm) : "—"}</b></div>
       ${p && p.dist.radio ? `<div class="side-row"><span>Rádios</span><b>${nomeEmissorasSelecionadas()}</b></div>` : ""}
-      ${p && p.dist.digital ? `<div class="side-row"><span>Digital (teto 15%)</span><b class="tnum">${(p.pctDigital * 100).toFixed(1).replace(".", ",")}%</b></div>` : ""}
+      ${p && (p.dist.portal || p.dist.podcast || p.dist.social) ? `<div class="side-row"><span>Portal + podcast + redes</span><b class="tnum">${(p.pctDigital * 100).toFixed(1).replace(".", ",")}% <span style="color:#7E8BA0">(teto 15%)</span></b></div>` : ""}
+      ${p && p.dist.ooh ? `<div class="side-row"><span>Painéis de LED</span><b>${LED_PAINEIS[S.abrangencia] || 0} na região</b></div>` : ""}
     </div>
     ${mix ? `<div class="side-mix"><div class="mixbar">${bars}</div><div class="mixlist">${list}</div></div>` : ""}
     <div class="side-foot">Estimativa de planejamento. O executivo confirma disponibilidade, peças e datas antes de qualquer contratação.</div>
@@ -1106,9 +1230,40 @@ function optsObjetivo() {
   return OBJETIVOS.map(o => `<button type="button" class="opt ${S.objetivo === o.id ? "on" : ""}" data-obj="${o.id}"><span class="oi">${o.ic}</span><b>${o.nome}</b><small>${o.sub}</small></button>`).join("");
 }
 function optsEscopo() {
-  return Object.keys(ESCOPOS).map(k => {
+  const ic = { lages: "🏙️", urubici: "⛰️", saojoaquim: "🍇", serra: "🏔️" };
+  return ORDEM_REGIOES.map(k => {
     const e = ESCOPOS[k];
-    return `<button type="button" class="opt ${S.abrangencia === k ? "on" : ""}" data-esc="${k}"><span class="oi">${k === "brasil" ? "🌎" : k === "sul" ? "🗺️" : k === "sc" ? "📍" : k === "serra" ? "🏔️" : "🏙️"}</span><b>${e.nome}</b><small>${mi(e.pool)} pessoas</small></button>`;
+    const radios = emissorasDaRegiao(k).length;
+    const leds = LED_PAINEIS[k] || 0;
+    return `<button type="button" class="opt ${S.abrangencia === k ? "on" : ""}" data-esc="${k}">
+      <span class="oi">${ic[k] || "📍"}</span>
+      <b>${e.nome}</b>
+      <small>${mi(e.pool)} pessoas · ${radios} rádio${radios > 1 ? "s" : ""} · ${leds} painé${leds > 1 ? "is" : "l"} de LED</small>
+    </button>`;
+  }).join("");
+}
+
+function canaisDaRegiao(regiaoId) {
+  const reg = ESCOPOS[regiaoId];
+  return CANAIS.filter(c => reg.cob[c]);
+}
+
+function optsCanal() {
+  const disp = canaisDaRegiao(S.abrangencia);
+  return disp.map(c => {
+    const on = S.canais.indexOf(c) >= 0;
+    const nota = {
+      radio: emissorasDaRegiao(S.abrangencia).length + " emissoras na região",
+      portal: "banner e matéria no SCC10",
+      podcast: "pré-roll e episódio",
+      social: "post, stories e reels",
+      ooh: (LED_PAINEIS[S.abrangencia] || 0) + " painéis na região"
+    }[c] || "";
+    return `<button type="button" class="opt canal-opt ${on ? "on" : ""}" data-canal="${c}">
+      <span class="oi">${CANAL_IC[c]}</span>
+      <b>${CANAL_NOME[c]}</b>
+      <small>${nota}${CANAIS_DIGITAIS.indexOf(c) >= 0 ? " · teto 15% juntos" : ""}</small>
+    </button>`;
   }).join("");
 }
 
@@ -1137,7 +1292,7 @@ function paneNegocio() {
       </datalist>
     </div>
     <div class="wz-foot">
-      <span class="wz-hint">Passo 1 de 6</span><span class="sp"></span>
+      <span class="wz-hint">Passo 1 de 7</span><span class="sp"></span>
       <button class="btn btn-gold" data-step="2">Continuar</button>
     </div>
   </div>`;
@@ -1154,7 +1309,7 @@ function paneObjetivo() {
     </div>
     <div class="wz-foot">
       <button class="btn btn-ghost" data-step="1">Voltar</button>
-      <span class="wz-hint">Passo 2 de 6</span><span class="sp"></span>
+      <span class="wz-hint">Passo 2 de 7</span><span class="sp"></span>
       <button class="btn btn-gold" data-step="3">Continuar</button>
     </div>
   </div>`;
@@ -1163,13 +1318,39 @@ function paneObjetivo() {
 function paneEscopo() {
   return `
   <div class="pane on">
-    <h2>Onde você quer aparecer?</h2>
-    <p class="sub">Quanto maior a área, mais canal digital entra no plano — rádio e LED continuam concentrados na serra.</p>
+    <h2>Qual região você quer atingir?</h2>
+    <p class="sub">O plano só mostra as rádios e os painéis de LED que existem na região escolhida. Nada acima da Serra Catarinense.</p>
     <div class="field"><div class="opts" id="esc">${optsEscopo()}</div></div>
     <div class="wz-foot">
       <button class="btn btn-ghost" data-step="2">Voltar</button>
-      <span class="wz-hint">Passo 3 de 6</span><span class="sp"></span>
+      <span class="wz-hint">Passo 3 de 7</span><span class="sp"></span>
       <button class="btn btn-gold" data-step="4">Continuar</button>
+    </div>
+  </div>`;
+}
+
+function paneCanais() {
+  const disp = canaisDaRegiao(S.abrangencia);
+  const escolhidos = S.canais.length ? S.canais : disp;
+  const digital = escolhidos.filter(c => CANAIS_DIGITAIS.indexOf(c) >= 0).length;
+  return `
+  <div class="pane on">
+    <h2>Quais canais entram no plano?</h2>
+    <p class="sub">Marque os canais do seu plano. Rádio, portal, podcast, redes sociais e painel de LED — cada um tem preço próprio e entra na conta na hora.</p>
+    <div class="field">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+        <label style="margin:0">Canais</label>
+        <span style="margin-left:auto;font-size:11.5px;color:var(--muted2);font-weight:700">${S.canais.length ? S.canais.length + " escolhido" + (S.canais.length > 1 ? "s" : "") : "todos os da região"}</span>
+      </div>
+      <div class="opts" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${optsCanal()}</div>
+      ${S._erroCanal ? `<div style="color:#D64545;font-size:12.5px;font-weight:700;margin-top:8px">${esc(S._msgCanal || "Escolha pelo menos um canal.")}</div>` : ""}
+      <button type="button" class="btn btn-ghost btn-sm" data-canal-auto="1" style="margin-top:10px">Usar todos os canais da região</button>
+    </div>
+    <div class="note">Portal, podcast e redes sociais juntos ficam limitados a <b>15%</b> do investimento — o restante vai para rádio e LED, que é o que dá alcance na região.${digital && !S.canais.some(c => c === "radio" || c === "ooh") ? " <b style='color:#B8871A'>Sem rádio e sem LED não há teto: o plano fica 100% digital.</b>" : ""}</div>
+    <div class="wz-foot">
+      <button class="btn btn-ghost" data-step="3">Voltar</button>
+      <span class="wz-hint">Passo 4 de 7</span><span class="sp"></span>
+      <button class="btn btn-gold" data-step="5">Continuar</button>
     </div>
   </div>`;
 }
@@ -1178,8 +1359,8 @@ function optsEmissora() {
   const verba = VERBAS[S.budgetIdx];
   const rec = recomendadas(verba, S.abrangencia);
   const seg = S.segmento;
-  const usados = S.abrangencia === "brasil";   // praça sem rádio local
-  const lista = EMISSORAS.map(e => {
+  const disp = emissorasDaRegiao(S.abrangencia);
+  const lista = disp.map(e => {
     const on = S.emissoras.indexOf(e.id) >= 0;
     const progs = programasDoSegmento(seg).filter(p => p.emissora_id === e.id);
     return `<button type="button" class="opt radio-opt ${on ? "on" : ""}" data-emis="${e.id}">
@@ -1187,8 +1368,23 @@ function optsEmissora() {
       <small>${rec.indexOf(e.id) >= 0 ? "recomendada · " : ""}${progs.length ? progs.length + (progs.length > 1 ? " programas do seu segmento" : " programa do seu segmento") : "sem programa do segmento"}</small>
     </button>`;
   }).join("");
-  return `<div class="opts" id="emis" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${lista}</div>
-    ${usados ? `<div class="note" style="margin-top:10px">Para essa abrangência o plano é digital e de conteúdo — não há rádio local da SCC Serra.</div>` : ""}`;
+  if (!disp.length) return `<div class="note">Nenhuma emissora da SCC Serra atende ${ESCOPOS[S.abrangencia].nome}.</div>`;
+  return `<div class="opts" id="emis" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${lista}</div>`;
+}
+
+function blocoLED() {
+  if (!(S.canais.length ? S.canais.indexOf("ooh") >= 0 : ESCOPOS[S.abrangencia].cob.ooh)) return "";
+  const leds = LED_PAINEIS[S.abrangencia] || 0;
+  return `<div class="field">
+    <label>Painel de LED</label>
+    <div class="led-box">
+      <div>
+        <b>${leds} painé${leds > 1 ? "is" : "l"} de LED em ${ESCOPOS[S.abrangencia].nome}</b>
+        <div class="note" style="margin-top:4px">Arte vertical 9:16. O plano compra painel-dia, no mínimo 7 dias.</div>
+      </div>
+      <span class="chip">incluído</span>
+    </div>
+  </div>`;
 }
 
 function optsPrograma() {
@@ -1208,30 +1404,33 @@ function optsPrograma() {
 }
 
 function paneRadios() {
-  const semRadio = S.abrangencia === "brasil";
-  const verba = VERBAS[S.budgetIdx];
+  const canais = S.canais.length ? S.canais : canaisDaRegiao(S.abrangencia);
+  const temRadio = canais.indexOf("radio") >= 0;
   return `
   <div class="pane on">
-    <h2>Em quais rádios você quer aparecer?</h2>
-    <p class="sub">Escolha uma ou mais. Se não escolher, o plano usa as recomendadas para a sua verba. Digital fica sempre limitado a 15% do investimento.</p>
-    <div class="field">
+    <h2>${temRadio ? "Em quais rádios você quer aparecer?" : "Rádio e painel de LED"}</h2>
+    <p class="sub">${temRadio
+      ? "Escolha uma ou mais emissoras de " + ESCOPOS[S.abrangencia].nome + ". Se não escolher, o plano usa as recomendadas para a sua verba."
+      : "Você não marcou rádio no passo anterior. Confira o painel de LED abaixo ou volte e inclua a rádio."}</p>
+    ${temRadio ? `<div class="field">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
-        <label style="margin:0">Emissoras</label>
+        <label style="margin:0">Emissoras de ${ESCOPOS[S.abrangencia].curto}</label>
         <span style="margin-left:auto;font-size:11.5px;color:var(--muted2);font-weight:700" id="n-emis">${S.emissoras.length ? S.emissoras.length + " selecionada" + (S.emissoras.length > 1 ? "s" : "") : "automático"}</span>
       </div>
       ${optsEmissora()}
       ${S._erroEmissora ? `<div style="color:#D64545;font-size:12.5px;font-weight:700;margin-top:8px">Escolha pelo menos uma rádio ou use a recomendação automática.</div>` : ""}
       <button type="button" class="btn btn-ghost btn-sm" data-emis-auto="1" style="margin-top:10px">Usar a recomendação automática</button>
-    </div>
-    <div class="field">
+    </div>` : ""}
+    ${blocoLED()}
+    ${temRadio ? `<div class="field">
       <label>Programa (opcional)</label>
       <p style="font-size:12.5px;color:var(--muted);margin:-2px 0 10px">Programas do segmento <b>${esc((SEGMENTOS.find(x => x.id === S.segmento) || {}).nome || "—")}</b>. Sem escolha, o spot entra no horário de maior audiência.</p>
       ${optsPrograma()}
-    </div>
+    </div>` : ""}
     <div class="wz-foot">
-      <button class="btn btn-ghost" data-step="3">Voltar</button>
-      <span class="wz-hint">Passo 4 de 6</span><span class="sp"></span>
-      <button class="btn btn-gold" data-step="5">Continuar</button>
+      <button class="btn btn-ghost" data-step="4">Voltar</button>
+      <span class="wz-hint">Passo 5 de 7</span><span class="sp"></span>
+      <button class="btn btn-gold" data-step="6">Continuar</button>
     </div>
   </div>`;
 }
@@ -1262,9 +1461,9 @@ function paneVerba() {
       <input id="f-inicio" type="date" value="${esc(S.inicio)}">
     </div>
     <div class="wz-foot">
-      <button class="btn btn-ghost" data-step="4">Voltar</button>
-      <span class="wz-hint">Passo 5 de 6</span><span class="sp"></span>
-      <button class="btn btn-gold" data-step="6">Continuar</button>
+      <button class="btn btn-ghost" data-step="5">Voltar</button>
+      <span class="wz-hint">Passo 6 de 7</span><span class="sp"></span>
+      <button class="btn btn-gold" data-step="7">Continuar</button>
     </div>
   </div>`;
 }
@@ -1295,8 +1494,8 @@ function paneContato() {
     </div>
     ${S._erroContato ? `<div style="color:#D64545;font-size:12.5px;font-weight:700;margin:-6px 0 12px">Informe nome e WhatsApp com DDD.</div>` : ""}
     <div class="wz-foot" style="border-top:none;padding-top:4px">
-      <button class="btn btn-ghost" data-step="5">Voltar</button>
-      <span class="wz-hint">Passo 6 de 6</span><span class="sp"></span>
+      <button class="btn btn-ghost" data-step="6">Voltar</button>
+      <span class="wz-hint">Passo 7 de 7</span><span class="sp"></span>
       <button class="btn btn-gold btn-lg" data-gerar="1">Ver minha pré-proposta</button>
     </div>
     <div class="note" style="text-align:right">Investimento informado: <b class="tnum wz-note-verba">${brl(verba)}/mês</b> · ${S.prazo} ${S.prazo > 1 ? "meses" : "mês"}</div>
@@ -1304,8 +1503,8 @@ function paneContato() {
 }
 
 function viewWizard() {
-  const panes = [paneNegocio, paneObjetivo, paneEscopo, paneRadios, paneVerba, paneContato];
-  const pct = (S.step / 6) * 100;
+  const panes = [paneNegocio, paneObjetivo, paneEscopo, paneCanais, paneRadios, paneVerba, paneContato];
+  const pct = (S.step / 7) * 100;
   return `
   <section class="wz">
     <div class="wz-head">
@@ -1373,10 +1572,10 @@ function viewProposta() {
         <span class="pr-num">Pré-proposta ${esc(p.id)} · ${p.criado_em_br}</span>
         <h1>${esc(e.nome_negocio)}</h1>
         <p>${esc(seg.nome)} em ${esc(e.cidade || pra.nome)} · objetivo: ${esc(obj.nome.toLowerCase())} · ${esc(pra.nome)}</p>
-        ${p.emissoras && p.emissoras.length ? `<p style="margin-top:8px;font-size:12.5px;color:#C6CEDA">
-          <b style="color:#fff">Rádios:</b> ${EMISSORAS.filter(x => p.emissoras.indexOf(x.id) >= 0).map(x => x.slug).join(" · ")}
+        ${(p.emissoras && p.emissoras.length) || p.programas.length ? `<p style="margin-top:8px;font-size:12.5px;color:#C6CEDA">
+          ${p.emissoras && p.emissoras.length ? `<b style="color:#fff">Rádios:</b> ${EMISSORAS.filter(x => p.emissoras.indexOf(x.id) >= 0).map(x => x.slug).join(" · ")}` : ""}
           ${p.programas.length ? ` &nbsp;·&nbsp; <b style="color:#fff">Programas:</b> ${p.programas.map(id => { const pr = programaPorId(id); return pr ? esc(pr.nome) : ""; }).filter(Boolean).join(" · ")}` : ""}
-        </p>` : ""}
+        </p>` : `<p style="margin-top:8px;font-size:12.5px;color:#C6CEDA"><b style="color:#fff">Canais:</b> ${p.canais.map(c => CANAL_NOME[c]).join(" · ")}</p>`}
         <div class="pr-meta">
           <div>Investimento mensal<b class="tnum">${brl(p.investimento_mensal)}</b></div>
           <div>Período<b class="tnum">${e.prazo} ${e.prazo > 1 ? "meses" : "mês"}</b></div>
@@ -1717,7 +1916,8 @@ function gerarPlano() {
     contato: { nome: S.contato.nome.trim(), whatsapp: S.contato.whatsapp.trim(), email: S.contato.email.trim() },
     obs: S.obs.trim(),
     emissoras: S.emissoras.slice(),
-    programas: S.programas.slice()
+    programas: S.programas.slice(),
+    canais: S.canais.slice()
   };
   const p = planejar(e);
   p.id = seqId();
@@ -1752,6 +1952,7 @@ function payloadDoPlano(p) {
       prazo_meses: e.prazo,
       inicio_previsto: e.inicio,
       observacoes: e.obs,
+      canais: (e.canais && e.canais.length) ? e.canais : "todos-da-regiao",
       emissoras: (e.emissoras && e.emissoras.length) ? e.emissoras : "recomendacao-automatica",
       programas: e.programas || []
     },
@@ -1881,7 +2082,7 @@ function render() {
 }
 
 document.addEventListener("click", (ev) => {
-  const t = ev.target.closest("[data-go],[data-step],[data-seg],[data-obj],[data-esc],[data-emis],[data-emis-auto],[data-prog],[data-verba],[data-prazo],[data-gerar],[data-enviar],[data-imprimir],[data-lead],[data-copiar],[data-status],[data-fechar],[data-atualizar],[data-adm-prog],[data-prog-novo],[data-prog-salvar],[data-prog-excluir],[data-adm-seg],[data-go-adm]");
+  const t = ev.target.closest("[data-go],[data-step],[data-seg],[data-obj],[data-esc],[data-emis],[data-emis-auto],[data-prog],[data-canal],[data-canal-auto],[data-verba],[data-prazo],[data-gerar],[data-enviar],[data-imprimir],[data-lead],[data-copiar],[data-status],[data-fechar],[data-atualizar],[data-adm-prog],[data-prog-novo],[data-prog-salvar],[data-prog-excluir],[data-adm-seg],[data-go-adm]");
   if (!t) return;
 
   if (t.dataset.fechar) { $("#modal").classList.remove("on"); return; }
@@ -1902,7 +2103,39 @@ document.addEventListener("click", (ev) => {
   }
   if (t.dataset.seg) { S.segmento = t.dataset.seg; delete S._erroSeg; render(); return; }
   if (t.dataset.obj) { S.objetivo = t.dataset.obj; delete S._erroObj; render(); return; }
-  if (t.dataset.esc) { S.abrangencia = t.dataset.esc; S.programas = []; render(); return; }
+  if (t.dataset.esc) {
+    S.abrangencia = t.dataset.esc;
+    // mantém só emissoras e canais que existem na nova região
+    const disp = emissorasDaRegiao(S.abrangencia).map(e => e.id);
+    S.emissoras = S.emissoras.filter(id => disp.indexOf(id) >= 0);
+    const canaisOk = canaisDaRegiao(S.abrangencia);
+    S.canais = S.canais.filter(c => canaisOk.indexOf(c) >= 0);
+    if (!S.canais.length) S.canais = canaisOk.slice();
+    S.programas = S.programas.filter(pid => {
+      const pr = programaPorId(pid);
+      return pr && disp.indexOf(pr.emissora_id) >= 0 && S.emissoras.indexOf(pr.emissora_id) >= 0;
+    });
+    render();
+    return;
+  }
+
+  if (t.dataset.canal) {
+    const c = t.dataset.canal;
+    const i = S.canais.indexOf(c);
+    if (i >= 0) S.canais.splice(i, 1); else S.canais.push(c);
+    delete S._erroCanal; delete S._msgCanal;
+    // rádio saiu: limpa emissoras e programas escolhidos
+    if (S.canais.indexOf("radio") < 0) { S.emissoras = []; S.programas = []; S._tocouEmissora = false; }
+    render();
+    return;
+  }
+  if (t.dataset.canalAuto) {
+    S.canais = canaisDaRegiao(S.abrangencia).slice();
+    delete S._erroCanal; delete S._msgCanal;
+    render();
+    toast("Usando todos os canais da região.");
+    return;
+  }
 
   if (t.dataset.emis) {
     const id = t.dataset.emis;
@@ -1944,7 +2177,7 @@ document.addEventListener("click", (ev) => {
     return;
   }
   if (t.dataset.prazo) { S.prazo = parseInt(t.dataset.prazo, 10); render(); return; }
-  if (t.dataset.gerar) { if (validarPasso(5)) gerarPlano(); return; }
+  if (t.dataset.gerar) { if (validarPasso(7)) gerarPlano(); return; }
   if (t.dataset.enviar) { enviarParaExecutivo(); return; }
   if (t.dataset.imprimir) { window.print(); return; }
   if (t.dataset.lead) { abrirLead(t.dataset.lead); return; }
@@ -2067,15 +2300,32 @@ function validarPasso(n) {
     return true;
   }
   if (n === 4) {
-    if (S.abrangencia !== "brasil") {
+    const disp = canaisDaRegiao(S.abrangencia);
+    const usar = S.canais.length ? S.canais : disp;
+    if (!usar.length) { S._erroCanal = true; render(); toast("Escolha pelo menos um canal."); return false; }
+    const temTradicional = usar.some(c => !ehDigital(c));
+    if (!temTradicional) {
+      S._erroCanal = true;
+      S._msgCanal = "O digital é limitado a 15% do investimento. Marque também Rádio ou Painel de LED.";
+      render();
+      toast("Inclua rádio ou painel de LED: o digital é no máximo 15%.");
+      return false;
+    }
+    delete S._erroCanal; delete S._msgCanal;
+    return true;
+  }
+  if (n === 5) {
+    const canais = S.canais.length ? S.canais : canaisDaRegiao(S.abrangencia);
+    if (canais.indexOf("radio") >= 0) {
       const ids = S.emissoras.length ? S.emissoras : recomendadas(VERBAS[S.budgetIdx], S.abrangencia);
-      if (!ids.length) { S._erroEmissora = true; render(); toast("Escolha pelo menos uma rádio."); return false; }
-      if (S.emissoras.length === 0 && S._tocouEmissora) { S._erroEmissora = true; render(); toast("Escolha pelo menos uma rádio."); return false; }
+      if (!ids.length || (S.emissoras.length === 0 && S._tocouEmissora)) {
+        S._erroEmissora = true; render(); toast("Escolha pelo menos uma rádio ou use a recomendação."); return false;
+      }
     }
     return true;
   }
-  if (n === 5) return true;   // verba: sempre válida (o slider tem faixa fixa)
-  if (n === 6) {
+  if (n === 6) return true;   // verba: sempre válida (faixa fixa do slider)
+  if (n === 7) {
     S.contato.nome = ($("#f-pnome") ? $("#f-pnome").value : S.contato.nome) || "";
     S.contato.whatsapp = ($("#f-fone") ? $("#f-fone").value : S.contato.whatsapp) || "";
     S.contato.email = ($("#f-email") ? $("#f-email").value : S.contato.email) || "";
