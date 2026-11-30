@@ -1729,6 +1729,13 @@ function validarPasso(n) {
 }
 
 /* bootstrap */
+// link direto para uma área: ?area=exec (fila do executivo) ou #exec
+(function(){
+  var q = "";
+  try { q = new URLSearchParams(location.search).get("area") || ""; } catch(e) {}
+  if (!q) { var h = (location.hash||"").replace(/^#\/?/, ""); if (h === "exec") q = "exec"; }
+  if (q === "exec") S.rota = "exec";
+})();
 render();
 API.detectar().then(ok => {
   if (ok) {
