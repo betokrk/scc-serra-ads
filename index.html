@@ -1302,6 +1302,8 @@ const API = (() => {
     http: http,
     detectar() {
       if (!http) return Promise.resolve(false);
+      // host estatico (Pages, arquivo local): nao existe API para procurar
+      if (/\.github\.io$/i.test(location.hostname)) return Promise.resolve(false);
       return fetch("/saude", { headers: { "Accept": "application/json" } })
         .then(r => (r.ok ? r.json() : null))
         .then(d => {
