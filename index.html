@@ -434,6 +434,8 @@ pre.json{background:#0E1626;color:#C9D6E8;border-radius:11px;padding:16px;overfl
 .chip.on::before{content:"✓";font-size:11px;font-weight:900}
 .pub-n{font-size:10.5px;font-weight:800;background:var(--ink);color:#fff;border-radius:99px;padding:1px 7px;margin-left:auto}
 
+.re-perfil{display:block;font-size:10.5px;color:var(--muted);font-weight:700;margin-top:1px}
+.re-share{display:inline-block;font-size:10px;font-weight:800;color:#12543A;background:#DFF5E8;border-radius:5px;padding:1px 6px;margin-top:4px}
 @media print{
 @media print{
   .hdr,.ftr,.pr-side .box.pr-actions,.no-print{display:none!important}
@@ -539,19 +541,23 @@ const ORDEM_REGIOES = ["lages", "urubici", "saojoaquim", "serra"];
 /* `regioes` = onde a emissora é vendida. É isso que direciona a lista
    de rádios quando o anunciante escolhe a região. */
 const EMISSORAS = [
-  { id: "clube", nome: "Rádio Clube 98.3", slug: "Clube 98.3", spot: 62, cor: "#1F5FA8",
+  { id: "clube", nome: "Rádio Clube 98.3", slug: "Clube 98.3", spot: 222.50, cor: "#1F5FA8",
     regioes: ["lages", "serra"],
     imp: { lages: 10133, urubici: 0, saojoaquim: 0, serra: 10133 },
     share: 44, ligadasMin: 12949, perfil: { sexo: { m: 54, f: 46 }, classe: { ab: 24, c: 58, de: 19 }, idade: { "10-24": 13, "25-59": 57, "60+": 30 } } },
-  { id: "massa", nome: "Massa 92.1", slug: "Massa 92.1", spot: 48, cor: "#B23A48",
+  { id: "massa", nome: "Massa 92.1", slug: "Massa 92.1", spot: 229, cor: "#8B2FA0",
     regioes: ["lages", "serra"],
-    imp: { lages: 7360, urubici: 0, saojoaquim: 0, serra: 7360 },
-    share: 32, ligadasMin: 0, perfil: {} },
-  { id: "nevasca", nome: "Nevasca 104.1", slug: "Nevasca 104.1", spot: 56, cor: "#2C7A6B",
+    imp: { lages: 7297, urubici: 0, saojoaquim: 0, serra: 7297 },
+    share: 32, ligadasMin: 7297,
+    /* perfil do mídia kit Massa 2026 (Kantar IBOPE, 10–17/06/2024) */
+    perfil: { sexo: { m: 57, f: 43 }, classe: { ab: 30, c: 57, de: 13 },
+              idade: { "10-24": 17, "25-39": 31, "40-59": 35, "60+": 18 } },
+    populacao: 392760, municipios: 22, seguidores: 51700, alcance30: 74800 },
+  { id: "nevasca", nome: "Nevasca 104.1", slug: "Nevasca 104.1", spot: 222.50, cor: "#2C7A6B",
     regioes: ["saojoaquim", "serra"],
     imp: { lages: 0, urubici: 0, saojoaquim: 3900, serra: 3900 },
     share: null, ligadasMin: 0, perfil: {} },
-  { id: "gralha", nome: "Gralha 88.9", slug: "Gralha 88.9", spot: 34, cor: "#6B4E8F",
+  { id: "gralha", nome: "Gralha 88.9", slug: "Gralha 88.9", spot: 222.50, cor: "#6B4E8F",
     regioes: ["urubici", "serra"],
     imp: { lages: 0, urubici: 4800, saojoaquim: 0, serra: 4800 },
     share: null, ligadasMin: 0, perfil: {} }
@@ -644,9 +650,17 @@ const MIN_CANAL = { radio: 700, portal: 600, podcast: 250, social: 250, ooh: 900
 const MENOR_UNIDADE = { radio: 350, portal: 900, podcast: 110, social: 800, ooh: 910 };
 const TETO_DIGITAL = 0.15;   // portal + podcast + redes nunca passam de 15%
 const MIN_EMISSORA = 300;
-/* spot 30″ — Tabela de Preços 2026 da Rádio Clube, rotativo/indeterminado 06h–19h.
-   É o preço de referência do plano; a negociação é do executivo. */
+/* spot 30″ — Tabela 2026 de cada emissora (indeterminado II, 07h–19h).
+   Clube: R$ 222,50 · Massa: R$ 228,98. A negociação é do executivo. */
 const SPOT_30 = 222.50;
+/* preço do spot de 30″ da emissora (tabela 2026) */
+function spotDaEmissora(id) {
+  if (id === "massa") return TABELA_MASSA["30"];    // R$ 228,98 (tabela 2026 Massa)
+  return SPOT_30;                                   // Clube e demais: R$ 222,50
+}
+/* tabela 2026 da Massa, por duração do spot (indeterminado II, 07h–19h) */
+const TABELA_MASSA = { "5": 68.68, "7": 103.04, "10": 114.58, "15": 160.29,
+                       "30": 228.98, "45": 343.47, "60": 457.96, "90": 801.44 };
 
 /* ---------------------------------------------- programas por segmento
    O admin cadastra o programa, a emissora, os segmentos que ele atende
@@ -703,11 +717,51 @@ const PROGRAMAS_PADRAO = [
     share: 29, lider: "40–49 anos", preco: 222, audiencia: 1.25, segmentos: ["veiculos", "eventos"], ativo: true },
   { id: "cl-chapeu", nome: "Chapéu de Palha", emissora_id: "clube", dias: "dom", horario: "20h–21h",
     share: 42, lider: "", preco: 222, audiencia: 1.32, segmentos: ["agro", "varejo"], ativo: true },
-  // ---- Massa (o kit da Clube não traz share; fica em branco)
-  { id: "ma-manha", nome: "Manhã Massa", emissora_id: "massa", dias: "seg-sex", horario: "7h–10h",
-    share: null, lider: "", preco: 48, audiencia: 1.28, segmentos: ["gastronomia", "eventos", "varejo"], ativo: true },
-  { id: "ma-volante", nome: "Massa no Volante", emissora_id: "massa", dias: "seg-sex", horario: "17h–19h",
-    share: null, lider: "", preco: 48, audiencia: 1.18, segmentos: ["veiculos", "servicos"], ativo: true },
+  // ---- Massa · programas do mídia kit Massa 2026 (com ouvinte/min e liderança)
+  { id: "ma-bomdia", nome: "Bom dia Massa", emissora_id: "massa", dias: "seg-sex", horario: "5h–6h",
+    share: null, lider: "", preco: 228.98, audiencia: 1.10, segmentos: ["varejo", "servicos", "saude"], ativo: true },
+  { id: "ma-5estrelas", nome: "5 Estrelas Massa FM", emissora_id: "massa", dias: "seg-sex", horario: "6h–7h",
+    share: 16, lider: "classe AB", preco: 228.98, audiencia: 1.25, segmentos: ["varejo", "gastronomia", "imoveis"], ativo: true },
+  { id: "ma-microfone", nome: "Microfone Aberto (local)", emissora_id: "massa", dias: "seg-sex", horario: "7h–8h",
+    share: 21, lider: "25–29 anos", preco: 228.98, audiencia: 1.30, segmentos: ["servicos", "varejo", "saude"], ativo: true },
+  { id: "ma-manha", nome: "Manhã da Massa", emissora_id: "massa", dias: "seg-sáb", horario: "8h–12h",
+    share: 27, lider: "25–29 anos", preco: 228.98, audiencia: 1.40, segmentos: ["varejo", "gastronomia", "eventos", "servicos"], ativo: true },
+  { id: "ma-batidao", nome: "Batidão da Massa", emissora_id: "massa", dias: "sáb", horario: "12h–14h",
+    share: 35, lider: "classe AB", preco: 228.98, audiencia: 1.45, segmentos: ["eventos", "gastronomia", "varejo"], ativo: true },
+  { id: "ma-turma", nome: "Turma da Massa", emissora_id: "massa", dias: "seg-sex", horario: "12h–14h",
+    share: 29, lider: "10–24 anos", preco: 228.98, audiencia: 1.35, segmentos: ["gastronomia", "eventos", "varejo", "educacao"], ativo: true },
+  { id: "ma-metendo", nome: "Metendo a Colher", emissora_id: "massa", dias: "seg-sex", horario: "14h–15h",
+    share: 36, lider: "", preco: 228.98, audiencia: 1.50, segmentos: ["gastronomia", "varejo", "saude"], ativo: true },
+  { id: "ma-tarde", nome: "Tarde da Massa", emissora_id: "massa", dias: "seg-sex", horario: "15h–18h",
+    share: 37, lider: "", preco: 228.98, audiencia: 1.52, segmentos: ["varejo", "servicos", "gastronomia", "saude"], ativo: true },
+  { id: "ma-alo", nome: "Alô da Massa", emissora_id: "massa", dias: "sáb", horario: "14h–16h",
+    share: 37, lider: "", preco: 228.98, audiencia: 1.48, segmentos: ["varejo", "gastronomia", "eventos"], ativo: true },
+  { id: "ma-giro", nome: "Giro Massa", emissora_id: "massa", dias: "seg-sex", horario: "18h–19h",
+    share: 35, lider: "", preco: 228.98, audiencia: 1.45, segmentos: ["varejo", "veiculos", "servicos"], ativo: true },
+  { id: "ma-pedidas", nome: "As + Pedidas da Massa", emissora_id: "massa", dias: "seg-sáb", horario: "17h–18h",
+    share: 36, lider: "", preco: 228.98, audiencia: 1.42, segmentos: ["varejo", "gastronomia", "eventos"], ativo: true },
+  { id: "ma-peao", nome: "Peão Massa", emissora_id: "massa", dias: "sáb", horario: "19h–20h",
+    share: 47, lider: "", preco: 228.98, audiencia: 1.60, segmentos: ["agro", "eventos", "gastronomia"], ativo: true },
+  { id: "ma-retro", nome: "Massa Retrô", emissora_id: "massa", dias: "sáb", horario: "20h–20h30",
+    share: 45, lider: "", preco: 228.98, audiencia: 1.55, segmentos: ["varejo", "gastronomia", "eventos"], ativo: true },
+  { id: "ma-toca", nome: "Toca Tudo Massa", emissora_id: "massa", dias: "dom", horario: "8h–14h",
+    share: 30, lider: "25–39 anos", preco: 228.98, audiencia: 1.35, segmentos: ["varejo", "gastronomia", "eventos"], ativo: true },
+  { id: "ma-musical", nome: "Programação musical (dom)", emissora_id: "massa", dias: "dom", horario: "14h–22h",
+    share: 32, lider: "40–49 anos", preco: 228.98, audiencia: 1.38, segmentos: ["varejo", "gastronomia"], ativo: true },
+  { id: "ma-saudade", nome: "Minha Saudade é Você", emissora_id: "massa", dias: "dom", horario: "22h–23h30",
+    share: 32, lider: "", preco: 228.98, audiencia: 1.30, segmentos: ["gastronomia", "saude"], ativo: true },
+  { id: "ma-tamojunto", nome: "Tamo Junto e Misturado", emissora_id: "massa", dias: "seg-sex", horario: "19h–22h",
+    share: null, lider: "", preco: 228.98, audiencia: 1.20, segmentos: ["gastronomia", "eventos", "veiculos"], ativo: true },
+  { id: "ma-penaestrada", nome: "Pé na Estrada com Trucão", emissora_id: "massa", dias: "sáb", horario: "6h–8h",
+    share: null, lider: "", preco: 228.98, audiencia: 1.15, segmentos: ["agro", "veiculos", "servicos"], ativo: true },
+  { id: "ma-hora", nome: "Hora Massa", emissora_id: "massa", dias: "sáb", horario: "16h–17h",
+    share: null, lider: "", preco: 228.98, audiencia: 1.15, segmentos: ["varejo", "gastronomia"], ativo: true },
+  { id: "ma-massa10", nome: "Massa dá de 10", emissora_id: "massa", dias: "seg-sáb", horario: "10h–10h30",
+    share: 31, lider: "classe C", preco: 228.98, audiencia: 1.32, segmentos: ["varejo", "gastronomia"], ativo: true },
+  { id: "ma-companhia", nome: "Companhia da Massa", emissora_id: "massa", dias: "seg-sex", horario: "4h–5h",
+    share: null, lider: "", preco: 228.98, audiencia: 1.05, segmentos: ["agro", "servicos"], ativo: true },
+  { id: "ma-mulher", nome: "Mulher Entende Mulher", emissora_id: "massa", dias: "seg-sex", horario: "9h15–9h55",
+    share: null, lider: "", preco: 228.98, audiencia: 1.20, segmentos: ["saude", "varejo", "servicos"], ativo: true },
   // ---- demais emissoras
   { id: "ne-noticias", nome: "Nevasca Notícias", emissora_id: "nevasca", dias: "seg-sex", horario: "7h–9h",
     share: null, lider: "", preco: 56, audiencia: 1.32, segmentos: ["agro", "industria", "educacao"], ativo: true },
@@ -777,7 +831,30 @@ const PERFIL_PROGRAMA = {
   "cl-tarde-serra":   { homem: 50, classe: "C", idade: "35–59", nota: "Tarde de domingo, família reunida no almoço prolongado." },
   "cl-jornada":       { homem: 72, classe: "C", idade: "18–29", nota: "Líder no 18–29. Futebol de domingo: homem jovem, bebida, food e aposta." },
   "cl-arena":         { homem: 70, classe: "C", idade: "40–49", nota: "Líder nos 40–49, esporte regional: homem adulto, veículo e suplemento." },
-  "cl-chapeu":        { homem: 62, classe: "C e DE", idade: "40–65", nota: "Domingo à noite, música de raiz: agro e cidade do interior." }
+  "cl-chapeu":        { homem: 62, classe: "C e DE", idade: "40–65", nota: "Domingo à noite, música de raiz: agro e cidade do interior." },
+  // ---- Massa · perfil do mídia kit Massa 2026
+  "ma-bomdia":       { homem: 55, classe: "C", idade: "30+", nota: "Abre o dia na Massa: quem acorda cedo indo trabalhar." },
+  "ma-5estrelas":    { homem: 52, classe: "AB", idade: "25+", nota: "Líder na classe AB às 6h — 896 ouvintes/min, 16% de audiência." },
+  "ma-microfone":    { homem: 54, classe: "C", idade: "25–29", nota: "Líder nos 25–29 às 7h, versão local: 3.214 ouvintes/min." },
+  "ma-manha":        { homem: 53, classe: "C", idade: "25–39", nota: "Líder absoluto da manhã: 7.875 ouvintes/min, 27% de audiência." },
+  "ma-batidao":      { homem: 51, classe: "AB", idade: "25–39", nota: "Líder na classe AB do sábado: 8.878 ouvintes/min, 35%." },
+  "ma-turma":        { homem: 50, classe: "C e DE", idade: "18–24", nota: "Líder nos 10–24: 6.052 ouvintes/min no almoço, 29%." },
+  "ma-metendo":      { homem: 46, classe: "C", idade: "30–49", nota: "8.585 ouvintes/min às 14h, 36% de audiência — pico da tarde." },
+  "ma-tarde":        { homem: 47, classe: "C", idade: "30–49", nota: "7.989 ouvintes/min da 15h às 18h, 37% — a maior faixa da rádio." },
+  "ma-alo":          { homem: 48, classe: "C", idade: "25–49", nota: "Sábado à tarde: 10.273 ouvintes/min, 37%. O pico do fim de semana." },
+  "ma-giro":         { homem: 52, classe: "C", idade: "30–49", nota: "5.543 ouvintes/min às 18h, 35% — fim de tarde e volta pra casa." },
+  "ma-pedidas":      { homem: 52, classe: "C", idade: "25–44", nota: "6.866 ouvintes/min no fim da tarde de sábado, 36%." },
+  "ma-peao":         { homem: 62, classe: "C e DE", idade: "30–59", nota: "3.999 ouvintes/min com 47% de audiência — o melhor share da rádio." },
+  "ma-retro":        { homem: 56, classe: "C", idade: "40–59", nota: "4.250 ouvintes/min, 45% de audiência no sábado à noite." },
+  "ma-toca":         { homem: 52, classe: "C", idade: "25–39", nota: "Domingo de manhã: 7.351 ouvintes/min, 30%, líder nos 25–39." },
+  "ma-musical":      { homem: 53, classe: "C", idade: "40–49", nota: "Domingo à tarde, 4.346 ouvintes/min com 32% — líder nos 40–49." },
+  "ma-saudade":      { homem: 44, classe: "C e DE", idade: "40+", nota: "Românticas de domingo à noite: 1.075 ouvintes/min, 32% de share." },
+  "ma-tamojunto":    { homem: 50, classe: "C", idade: "25–44", nota: "Volta pra casa em dia de semana, com participação ao vivo." },
+  "ma-penaestrada":  { homem: 66, classe: "C", idade: "30–59", nota: "Estrada e agro no sábado cedo: homem do interior e do caminhão." },
+  "ma-hora":         { homem: 50, classe: "C", idade: "25–49", nota: "Uma hora só de música, sem intervalo — quadro de sábado." },
+  "ma-massa10":      { homem: 51, classe: "C", idade: "30–49", nota: "Líder na classe C: 7.507 ouvintes/min, 31% no sábado." },
+  "ma-companhia":    { homem: 57, classe: "C e DE", idade: "45+", nota: "Madrugada: quem trabalha cedo e o público do interior." },
+  "ma-mulher":       { homem: 32, classe: "C", idade: "30–54", nota: "Pauta de mulher: saúde, beleza e comportamento. Maior fatia feminina da grade." }
 };
 
 /* Nota com PESO POR DIMENSÃO: casar a faixa etária vale mais que casar
@@ -789,6 +866,16 @@ const PESO_DIM = { faixa: 3000, renda: 2000, genero: 1000 };
 
 /* nota: público pesa muito mais que audiência bruta */
 
+
+
+/* ouvintes por minuto de cada programa (mídia kit Massa 2026, Kantar IBOPE).
+   Onde o kit não dá número, fica fora e o motor usa a audiência relativa. */
+const OUVINTES_PROGRAMA = {
+  "ma-5estrelas": 896, "ma-microfone": 3214, "ma-manha": 7875, "ma-turma": 6052,
+  "ma-metendo": 8585, "ma-tarde": 7989, "ma-alo": 10273, "ma-giro": 5543,
+  "ma-pedidas": 6866, "ma-peao": 3999, "ma-retro": 4250, "ma-toca": 7351,
+  "ma-musical": 4346, "ma-saudade": 1075, "ma-batidao": 8878, "ma-massa10": 7507
+};
 
 /* ---- perfil: faixas, classes e gênero que cada programa alcança ---- */
 function faixasDoPrograma(prog) {
@@ -1115,20 +1202,24 @@ function itensRadio(verba, regiaoId, emissorasSel, programasSel) {
     // TABELA 2026 da Clube: spot 30″ no rotativo 06–19h = R$ 222,50.
     // Dentro do programa é esse mesmo valor; o rotativo é a mesma peça.
     const nobreVal = porEmissora * 0.42, rotVal = porEmissora * 0.58;
-    const pN = prog ? Math.round(prog.preco) : Math.round(SPOT_30);
-    const pR = Math.round(SPOT_30);
+    const pN = prog ? Math.round(prog.preco) : Math.round(spotDaEmissora(e.id));
+    const pR = Math.round(spotDaEmissora(e.id));
 
     let qN = Math.max(4, Math.floor(nobreVal / pN / 4) * 4);
     let qR = Math.max(4, Math.floor(rotVal / pR / 4) * 4);
     while (qN * pN + qR * pR > porEmissora && qR > 4) qR -= 4;
 
+    // impacto: se o kit dá os ouvintes/min do programa, usa esse número;
+    // senão, o multiplicador de audiência sobre a média da emissora
+    const real = prog ? OUVINTES_PROGRAMA[prog.id] : null;
     const aud = prog ? (prog.audiencia || 1.2) : 1.20;
+    const impNobre = real ? Math.round(qN * real) : Math.round(qN * impBase * aud);
     itens.push({
       canal: "radio", emissora_id: e.id, emissora: e.nome,
       programa_id: prog ? prog.id : null,
       produto: prog ? ("Spot 30″ no programa " + prog.nome) : "Spot 30″ · horário nobre",
       qtd: qN, unidade: "inserção", preco: pN, total: qN * pN,
-      impressoes: Math.round(qN * impBase * aud * afinidade(prog)),
+      impressoes: Math.round(impNobre * afinidade(prog)),
       obs: prog ? ("dentro do programa" + (prog.lider ? " · líder em " + prog.lider : "")) : "6h–9h e 17h–19h"
     });
     itens.push({
@@ -1532,7 +1623,7 @@ function planejar(entrada) {
     emissoras: (entrada.emissoras && entrada.emissoras.length) ? entrada.emissoras.slice() : null,
     programas: (entrada.programas || []).slice(),
     publico: entrada.publico || null,
-    publicoTexto: entrada.publico ? resumoPublico(entrada.publico.genero, entrada.publico.faixa, entrada.publico.renda) : "",
+    publicoTexto: entrada.publico ? resumoPublico(entrada.publico.generos, entrada.publico.faixas, entrada.publico.rendas) : "",
     canais: Object.keys(mix),
     pctDigital: pctDigital
   };
@@ -1912,8 +2003,14 @@ function optsEmissora() {
   const lista = disp.map(e => {
     const on = S.emissoras.indexOf(e.id) >= 0;
     const progs = programasDoSegmento(seg).filter(p => p.emissora_id === e.id);
+    const pf = e.perfil || {};
+    const linhaPerfil = (e.id === "massa" && pf.sexo)
+      ? `<span class="re-perfil">${pf.sexo.m}% homens · ${pf.sexo.f}% mulheres · classe AB ${pf.classe.ab}%</span>
+         <span class="re-share">${e.share}% de share</span>`
+      : (e.share ? `<span class="re-perfil">${e.perfil && e.perfil.sexo ? e.perfil.sexo.m + "% homens · " : ""}${e.share}% de share</span>` : "");
     return `<button type="button" class="opt radio-opt ${on ? "on" : ""}" data-emis="${e.id}">
       <span class="ro-top"><span class="ro-bar" style="background:${e.cor}"></span><b>${e.nome}</b></span>
+      ${linhaPerfil}
       <small>${rec.indexOf(e.id) >= 0 ? "recomendada · " : ""}${progs.length ? progs.length + (progs.length > 1 ? " programas do seu segmento" : " programa do seu segmento") : "sem programa do segmento"}</small>
     </button>`;
   }).join("");
@@ -2014,7 +2111,7 @@ function paneRadios() {
         <button type="button" class="btn btn-gold btn-sm" data-prog-aceitar="${sugs.map(p => p.id).join(",")}" style="margin-top:10px">
           ${jaTem ? "Remover a sugestão" : "Aceitar a sugestão"}
         </button>
-        <span class="sug-nota">Base: mídia kit da Clube (Kantar IBOPE, jun/2024). Ajuste livremente abaixo.</span>
+        <span class="sug-nota">Base: mídia kits da Clube e da Massa (Kantar IBOPE, jun/2024). Ajuste livremente abaixo.</span>
       </div>`;
     })() : ""}
     ${temRadio ? `<div class="field">
