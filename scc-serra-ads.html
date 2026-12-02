@@ -379,9 +379,6 @@ pre.json{background:#0E1626;color:#C9D6E8;border-radius:11px;padding:16px;overfl
 
 /* ---- público (passo 3) ---- */
 .pub-sug{position:absolute;top:9px;right:9px;font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#8A6A12;background:#FBEFC9;border-radius:5px;padding:2px 6px}
-#pub .opt{position:relative;text-align:left;align-items:flex-start;display:flex;flex-direction:column;gap:3px;padding-top:12px}
-#pub .opt b{font-size:13.5px;line-height:1.25}
-#pub .opt small{font-size:11px;color:var(--muted2);font-weight:600;line-height:1.3}
 
 /* ---- cartão de programa (passo 6) ---- */
 .prog-opt{display:flex;flex-direction:column;align-items:stretch;gap:5px;text-align:left}
@@ -415,6 +412,20 @@ pre.json{background:#0E1626;color:#C9D6E8;border-radius:11px;padding:16px;overfl
 .sug-ok{font-size:15px;font-weight:800;color:#B9A050;flex:0 0 auto;width:18px;text-align:center}
 .sug-item.on .sug-ok{color:#1B6B45}
 .sug-nota{display:block;font-size:10.5px;color:var(--muted2);margin-top:9px;font-weight:600}
+
+
+/* ---- público em grupos (gênero / faixa / renda) ---- */
+.pub-group{margin-bottom:20px}
+.pub-gh{display:flex;align-items:baseline;gap:9px;margin-bottom:9px;padding-bottom:7px;border-bottom:1px solid var(--line2)}
+.pub-gh b{font-size:13px;font-weight:800;letter-spacing:-.01em}
+.pub-gh small{font-size:11px;color:var(--muted2);font-weight:600}
+.pub-opts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}
+.pub-opts .opt{padding:10px 12px;min-height:56px;justify-content:center}
+.pub-opts .opt b{font-size:12.5px;line-height:1.2}
+.pub-opts .opt small{font-size:10.5px;line-height:1.25;color:var(--muted2);font-weight:600}
+.pub-resumo{display:flex;align-items:center;gap:12px;background:#F7F9FC;border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-top:6px;flex-wrap:wrap}
+.pub-resumo .kicker{color:var(--muted2)}
+.pub-resumo b{font-size:13.5px;letter-spacing:-.01em;flex:1;min-width:180px}
 
 @media print{
 @media print{
@@ -702,21 +713,74 @@ const PROGRAMAS_PADRAO = [
 
 /* públicos do mídia kit — o anunciante escolhe, o plano prioriza
    os programas em que a rádio lidera naquele público */
-const PUBLICOS = [
-  { id: "todos", nome: "Todo mundo", ic: "👥", sub: "sem recorte de público" },
-  { id: "60", nome: "60+ anos", ic: "👴", sub: "Chimarreando, Santa Missa" },
-  { id: "40-49", nome: "40 a 49 anos", ic: "🧑", sub: "Roda de Chimarrão, Arena" },
-  { id: "25-59", nome: "25 a 59 anos", ic: "👨", sub: "maior fatia do público (57%)" },
-  { id: "18-29", nome: "18 a 29 anos", ic: "🧑‍🎤", sub: "Jornada Esportiva" },
-  { id: "classe-ab", nome: "Classe AB", ic: "💰", sub: "Som do Esquenta" },
-  { id: "classe-c", nome: "Classe C", ic: "🏠", sub: "maior público da rádio (58%)" },
-  { id: "classe-de", nome: "Classe DE", ic: "🧾", sub: "Show da Clube" },
-  { id: "mulheres", nome: "Mulheres", ic: "👩", sub: "46% dos ouvintes" },
-  { id: "homens", nome: "Homens", ic: "👨‍🔧", sub: "54% dos ouvintes" }
+/* Público em TRÊS recortes independentes, como o mídia kit apresenta o perfil
+   da Clube (pág. 8, Kantar IBOPE jun/2024). O anunciante pode escolher um,
+   dois ou os três — e o plano usa o que ele escolheu. */
+const GENEROS = [
+  { id: "todos", nome: "Todos", sub: "sem recorte de gênero" },
+  { id: "mulheres", nome: "Mulheres", sub: "46% dos ouvintes" },
+  { id: "homens", nome: "Homens", sub: "54% dos ouvintes" }
 ];
 
+const FAIXAS = [
+  { id: "todas", nome: "Todas", sub: "sem recorte de idade" },
+  { id: "18-29", nome: "18 a 29", sub: "Jornada Esportiva" },
+  { id: "25-59", nome: "25 a 59", sub: "57% do público" },
+  { id: "40-49", nome: "40 a 49", sub: "Roda de Chimarrão" },
+  { id: "60", nome: "60 ou mais", sub: "30% · Chimarreando" }
+];
+
+const RENDAS = [
+  { id: "todas", nome: "Todas", sub: "sem recorte de renda" },
+  { id: "ab", nome: "Classe AB", sub: "24% · Som do Esquenta" },
+  { id: "c", nome: "Classe C", sub: "58% · maior público" },
+  { id: "de", nome: "Classe DE", sub: "19% · Show da Clube" }
+];
+
+/* o público escolhido, resumido numa linha (painel e proposta) */
+function resumoPublico(genero, faixa, renda) {
+  const parte = [];
+  const g = GENEROS.find(x => x.id === genero);
+  const f = FAIXAS.find(x => x.id === faixa);
+  const r = RENDAS.find(x => x.id === renda);
+  if (g && g.id !== "todos") parte.push(g.nome);
+  if (f && f.id !== "todas") parte.push(f.id === "60" ? "60 anos ou mais" : (f.nome + " anos").replace(" ou mais anos", " ou mais"));
+  if (r && r.id !== "todas") parte.push(r.nome.replace("Classe ", "classe "));
+  return parte.length ? parte.join(" · ") : "";
+}
+
+/* algum recorte escolhido? */
+function temRecorte(genero, faixa, renda) {
+  return (genero && genero !== "todos") || (faixa && faixa !== "todas") || (renda && renda !== "todas");
+}
+
+/* O programa casa com o público? 2 = a rádio lidera naquele recorte,
+   1 = neutro, 0 = conflita (buscar 60+ num programa líder de 18-29). */
+function casaPrograma(prog, sel) {
+  if (!prog) return 1;
+  if (!sel || !temRecorte(sel.genero, sel.faixa, sel.renda)) return 1;
+  const lider = String(prog.lider || "").toLowerCase().trim();
+  if (!lider) return 1;
+  let nota = 1;
+
+  if (sel.faixa === "60" && lider.indexOf("60+") >= 0) nota = 2;
+  if (sel.faixa === "40-49" && (lider.indexOf("40–49") >= 0 || lider.indexOf("40-49") >= 0)) nota = 2;
+  if (sel.faixa === "18-29" && (lider.indexOf("18–29") >= 0 || lider.indexOf("18-29") >= 0)) nota = 2;
+  if (sel.renda === "ab" && lider.indexOf("classe ab") >= 0) nota = 2;
+  if (sel.renda === "c" && lider.indexOf("classe c") >= 0) nota = 2;
+  if (sel.renda === "de" && lider.indexOf("classe c e de") >= 0) nota = 2;
+
+  if (nota === 1) {
+    if (sel.faixa === "60" && lider.indexOf("18–29") >= 0) nota = 0;
+    if (sel.faixa === "18-29" && lider.indexOf("60+") >= 0) nota = 0;
+    if (sel.renda === "ab" && lider.indexOf("classe c e de") >= 0) nota = 0;
+    if (sel.renda === "de" && lider.indexOf("classe ab") >= 0) nota = 0;
+  }
+  return nota;
+}
+
 /* Perfil que cada programa entrega, com base no mídia kit (Kantar IBOPE, jun/2024).
-   Quando o kit não diz, fica null — não invento perfil. */
+   Quando o kit não diz, fica fora do mapa — não invento perfil. */
 const PERFIL_PROGRAMA = {
   "cl-alma":          { homem: 58, classe: "C e DE", idade: "40+", nota: "Manhã de casa: público fiel e mais velho, dono de casa." },
   "cl-jornal1":       { homem: 56, classe: "C", idade: "35–59", nota: "Notícia de manhã pega quem decide, indo trabalhar em Lages." },
@@ -725,14 +789,14 @@ const PERFIL_PROGRAMA = {
   "cl-jornal2":       { homem: 57, classe: "C", idade: "35–59", nota: "Almoço: o horário de maior decisão de compra local." },
   "cl-saude":         { homem: 44, classe: "AB e C", idade: "35+", nota: "Conteúdo de saúde atrai mulher 35+ das classes AB e C." },
   "cl-interativa":    { homem: 49, classe: "C", idade: "30–49", nota: "Participação do ouvinte: pedido, sorteio e varejo." },
-  "cl-chimarreando":  { homem: 55, classe: "C e DE", idade: "60+", nota: "Líder absoluto no público 60+ — o programa mais forte para farmácia, ótica e mercado de bairro." },
+  "cl-chimarreando":  { homem: 55, classe: "C e DE", idade: "60+", nota: "Líder absoluto no público 60+ — o mais forte para farmácia, ótica e mercado de bairro." },
   "cl-ave":           { homem: 48, classe: "C e DE", idade: "45+", nota: "Momento curto e devocional, o adulto mais velho em casa." },
   "cl-corneta":       { homem: 68, classe: "C", idade: "25–49", nota: "Esporte no fim da tarde: homem jovem, veículo, academia e moto." },
   "cl-rodeio":        { homem: 60, classe: "C", idade: "25–49", nota: "Rodeio e moda de viola: homem do interior e agro." },
   "cl-show":          { homem: 47, classe: "C e DE", idade: "18–39", nota: "Líder no 18–34 das classes C e DE — festa, bar e evento." },
   "cl-sabado":        { homem: 51, classe: "C", idade: "30–59", nota: "Sábado de manhã é o pico da semana: compra da família." },
-  "cl-roda":          { homem: 54, classe: "C", idade: "40–49", nota: "Líder nos 40–49. Chimarrão de sábado, classe C, mercado e casa." },
-  "cl-esquenta":      { homem: 50, classe: "AB", idade: "25–44", nota: "Líder na classe AB: o programa mais valorizado do sábado. Imóvel, carro, gastro." },
+  "cl-roda":          { homem: 54, classe: "C", idade: "40–49", nota: "Líder nos 40–49. Chimarrão de sábado, mercado e casa." },
+  "cl-esquenta":      { homem: 50, classe: "AB", idade: "25–44", nota: "Líder na classe AB: o programa mais valorizado do sábado. Imóvel, carro e gastro." },
   "cl-domingueiro":   { homem: 56, classe: "C e DE", idade: "45+", nota: "Domingo cedo: o interior acordado, agro e viagem." },
   "cl-missa":         { homem: 42, classe: "C e DE", idade: "45+", nota: "Maior audiência do domingo (64%). Família de classe C/DE, 45+." },
   "cl-dom-especial":  { homem: 49, classe: "C", idade: "30–59", nota: "Domingo de família: almoço, supermercado e casa." },
@@ -742,46 +806,54 @@ const PERFIL_PROGRAMA = {
   "cl-chapeu":        { homem: 62, classe: "C e DE", idade: "40–65", nota: "Domingo à noite, música de raiz: agro e cidade do interior." }
 };
 
-/* nota de aderência: lidera no público (2) + audiência do kit + tamanho do público */
-function notaAderencia(prog, publicoId) {
-  const casa = programaCasaPublico(prog, publicoId);            // 1 ou 2
-  return casa * 100 + (prog.share || 0);
+/* Nota com PESO POR DIMENSÃO: casar a faixa etária vale mais que casar
+   a renda, que vale mais que gênero. Sem isso, ao combinar 60+ com classe C,
+   um programa que só casa a renda passava na frente do que casa a idade. */
+const PESO_DIM = { faixa: 3000, renda: 2000, genero: 1000 };
+
+function pontosPublico(prog, sel) {
+  if (!prog || !sel || !temRecorte(sel.genero, sel.faixa, sel.renda)) return 0;
+  const lider = String(prog.lider || "").toLowerCase().trim();
+  if (!lider) return 0;
+  let pts = 0;
+  if (sel.faixa === "60" && lider.indexOf("60+") >= 0) pts += PESO_DIM.faixa;
+  if (sel.faixa === "40-49" && (lider.indexOf("40–49") >= 0 || lider.indexOf("40-49") >= 0)) pts += PESO_DIM.faixa;
+  if (sel.faixa === "18-29" && (lider.indexOf("18–29") >= 0 || lider.indexOf("18-29") >= 0)) pts += PESO_DIM.faixa;
+  if (sel.renda === "ab" && lider.indexOf("classe ab") >= 0) pts += PESO_DIM.renda;
+  if (sel.renda === "c" && lider.indexOf("classe c") >= 0) pts += PESO_DIM.renda;
+  if (sel.renda === "de" && lider.indexOf("classe c e de") >= 0) pts += PESO_DIM.renda;
+  // conflito anula o ponto daquela dimensão
+  if (sel.faixa === "60" && lider.indexOf("18–29") >= 0) pts -= PESO_DIM.faixa;
+  if (sel.faixa === "18-29" && lider.indexOf("60+") >= 0) pts -= PESO_DIM.faixa;
+  if (sel.renda === "ab" && lider.indexOf("classe c e de") >= 0) pts -= PESO_DIM.renda;
+  if (sel.renda === "de" && lider.indexOf("classe ab") >= 0) pts -= PESO_DIM.renda;
+  return pts;
 }
 
-/* Os 3 programas que MAIS aderem ao público escolhido, nas rádios do plano.
-   É a sugestão que o anunciante vê primeiro; ele aceita com um clique. */
+/* nota: público pesa muito mais que audiência bruta */
+function notaAderencia(prog) {
+  return pontosPublico(prog, { genero: S.genero, faixa: S.faixa, renda: S.renda }) * 10 + (prog.share || 0);
+}
+
+/* Os 3 programas que MAIS aderem ao público escolhido. */
 function maisAderentes(limite) {
   const seg = S.segmento;
-  const doPublico = (S.publico && S.publico !== "todos")
-    ? programas().filter(p => p.ativo !== false && p.emissora_id && programaCasaPublico(p, S.publico) === 2)
-    : [];
+  const sel = { genero: S.genero, faixa: S.faixa, renda: S.renda };
   const noPlano = p => p.ativo !== false && p.emissora_id && (!S.emissoras.length || S.emissoras.indexOf(p.emissora_id) >= 0);
-  // 1º os que lideram no público; depois completa com os de maior audiência
-  const lideres = doPublico.filter(noPlano)
-    .sort((a, b) => notaAderencia(b, S.publico) - notaAderencia(a, S.publico));
+  const doPublico = temRecorte(S.genero, S.faixa, S.renda)
+    ? programas().filter(p => p.ativo !== false && p.emissora_id && pontosPublico(p, sel) > 0)
+        .sort((a, b) => pontosPublico(b, sel) - pontosPublico(a, sel))
+    : [];
+  const lideres = doPublico.filter(noPlano).sort((a, b) => notaAderencia(b) - notaAderencia(a));
   const resto = programasDoSegmento(seg).filter(noPlano)
     .filter(p => !lideres.some(l => l.id === p.id))
+    .filter(p => pontosPublico(p, sel) >= 0)
     .sort((a, b) => (b.share || 0) - (a.share || 0));
-  const n = limite || 3;
-  return lideres.concat(resto).slice(0, n);
+  return lideres.concat(resto).slice(0, limite || 3);
 }
 
 /* programa combina com o público? devolve 0..2 (2 = a rádio lidera nele) */
-function programaCasaPublico(prog, publicoId) {
-  if (!publicoId || publicoId === "todos" || !prog) return 1;
-  const lider = String(prog.lider || "").toLowerCase();
-  const mapa = {
-    "60": ["60+"],
-    "40-49": ["40–49", "40-49"],
-    "18-29": ["18–29", "18-29"],
-    "classe-ab": ["classe ab"],
-    "classe-c": ["classe c"],
-    "classe-de": ["classe c e de", "classe de"]
-  };
-  const alvos = mapa[publicoId] || [];
-  if (alvos.some(a => lider.indexOf(a) >= 0)) return 2;
-  return 1;
-}
+
 
 function programas() {
   const salvos = store.get("ads_programas", null);
@@ -936,7 +1008,8 @@ function limitarMix(w) {
 }
 
 /* ---------------------------------------------- rádio */
-let publicoDaEntrada = "todos";   // o motor lê aqui: qual público o plano quer atingir
+/* o motor lê aqui o público pedido (três recortes independentes) */
+let publicoDaEntrada = { genero: "todos", faixa: "todas", renda: "todas" };
 function itensRadio(verba, regiaoId, emissorasSel, programasSel) {
   const disp = emissorasDaRegiao(regiaoId);
   if (!disp.length) return [];
@@ -958,12 +1031,13 @@ function itensRadio(verba, regiaoId, emissorasSel, programasSel) {
     const impBase = e.imp[regiaoId] || e.imp.serra || 5000;
     // programa escolhido; se não escolheu, o melhor do público NAQUELA emissora
     let prog = progs.find(p => p.emissora_id === e.id) || null;
-    if (!prog && publico && publico !== "todos") {
+    if (!prog && publico && temRecorte(publico.genero, publico.faixa, publico.renda)) {
       const cands = programas()
         .filter(p => p.ativo !== false && p.emissora_id === e.id)
-        .map(p => ({ p: p, nota: programaCasaPublico(p, publico) * 100 + (p.share || 0) }))
+        .map(p => ({ p: p, nota: casaPrograma(p, publico) * 1000 + (p.share || 0) }))
         .sort((a, b) => b.nota - a.nota);
-      if (cands.length && cands[0].nota > 100) prog = cands[0].p;   // 2 = lidera no público
+      // 2000+ = lidera no recorte pedido sem conflitar
+      if (cands.length && cands[0].nota >= 2000) prog = cands[0].p;
     }
 
     // TABELA 2026 da Clube: spot 30″ no rotativo 06–19h = R$ 222,50.
@@ -982,7 +1056,7 @@ function itensRadio(verba, regiaoId, emissorasSel, programasSel) {
       programa_id: prog ? prog.id : null,
       produto: prog ? ("Spot 30″ no programa " + prog.nome) : "Spot 30″ · horário nobre",
       qtd: qN, unidade: "inserção", preco: pN, total: qN * pN,
-      impressoes: Math.round(qN * impBase * aud * afinidade(prog, publico)),
+      impressoes: Math.round(qN * impBase * aud * afinidade(prog)),
       obs: prog ? ("dentro do programa" + (prog.lider ? " · líder em " + prog.lider : "")) : "6h–9h e 17h–19h"
     });
     itens.push({
@@ -998,9 +1072,12 @@ function itensRadio(verba, regiaoId, emissorasSel, programasSel) {
 /* Quanto do público-alvo está naquele programa.
    1 = neutro; 1,18 = a rádio lidera naquele público (fonte: mídia kit).
    Nunca inventa número: se não há dado do público, fica 1. */
-function afinidade(prog, publico) {
-  if (!publico || publico === "todos" || !prog) return 1;
-  return programaCasaPublico(prog, publico) === 2 ? 1.18 : 1;
+function afinidade(prog) {
+  if (!temRecorte(S.genero, S.faixa, S.renda)) return 1;
+  const casa = casaPrograma(prog, { genero: S.genero, faixa: S.faixa, renda: S.renda });
+  if (casa === 2) return 1.18;
+  if (casa === 0) return 0.92;
+  return 1;
 }
 
 /* ---------------------------------------------- portal */
@@ -1240,7 +1317,7 @@ function planejar(entrada) {
     const alvoCanal = mix[canal] * verba;
     let gerados = [];
     if (canal === "radio") {
-      publicoDaEntrada = entrada.publico || "todos";
+      publicoDaEntrada = entrada.publico || { genero: "todos", faixa: "todas", renda: "todas" };
       gerados = itensRadio(alvoCanal, regiaoId, entrada.emissoras, entrada.programas);
     }
     if (canal === "portal") gerados = itensPortal(alvoCanal, regiaoId);
@@ -1380,7 +1457,8 @@ function planejar(entrada) {
     cobertura: alcance / pool,
     emissoras: (entrada.emissoras && entrada.emissoras.length) ? entrada.emissoras.slice() : null,
     programas: (entrada.programas || []).slice(),
-    publico: entrada.publico || "todos",
+    publico: entrada.publico || null,
+    publicoTexto: entrada.publico ? resumoPublico(entrada.publico.genero, entrada.publico.faixa, entrada.publico.renda) : "",
     canais: Object.keys(mix),
     pctDigital: pctDigital
   };
@@ -1401,7 +1479,9 @@ const S = {
   segmento: "",
   cidade: "",
   objetivo: "",
-  publico: "todos",        // público do mídia kit (60+, classe AB, 18-29...)
+  genero: "todos",         // público em três recortes independentes
+  faixa: "todas",
+  renda: "todas",
   abrangencia: "serra",
   budgetIdx: 9,
   verbaLivre: null,
@@ -1549,7 +1629,7 @@ function side() {
   const verba = verbaAtual();
   const pra = ESCOPOS[S.abrangencia];
   const obj = OBJETIVOS.find(o => o.id === S.objetivo);
-  const p = S.objetivo ? planejar({ budget: verba, abrangencia: S.abrangencia, objetivo: S.objetivo, publico: S.publico, prazo: S.prazo, emissoras: S.emissoras, programas: S.programas, canais: S.canais }) : null;
+  const p = S.objetivo ? planejar({ budget: verba, abrangencia: S.abrangencia, objetivo: S.objetivo, publico: { genero: S.genero, faixa: S.faixa, renda: S.renda }, prazo: S.prazo, emissoras: S.emissoras, programas: S.programas, canais: S.canais }) : null;
   const mix = p ? p.dist : null;
   // sem percentual: o anunciante vê só o que está comprando
   // guarda o CANAL (preciso do nome e da cor); antes guardava o nome e dava "undefined"
@@ -1563,7 +1643,7 @@ function side() {
     <div class="side-rows">
       <div class="side-row"><span>Praça</span><b>${pra.nome}</b></div>
       <div class="side-row"><span>Objetivo</span><b>${obj ? obj.nome : "—"}</b></div>
-      ${S.publico && S.publico !== "todos" ? `<div class="side-row"><span>Público</span><b>${esc((PUBLICOS.find(x => x.id === S.publico) || {}).nome || "")}</b></div>` : ""}
+      ${resumoPublico(S.genero, S.faixa, S.renda) ? `<div class="side-row"><span>Público</span><b>${esc(resumoPublico(S.genero, S.faixa, S.renda))}</b></div>` : ""}
       <div class="side-row"><span>Alcance estimado</span><b class="tnum">${p ? num(p.alcance) : "—"}</b></div>
       <div class="side-row"><span>Frequência média</span><b class="tnum">${p ? p.frequencia.toFixed(1) + "×" : "—"}</b></div>
       <div class="side-row"><span>CPM</span><b class="tnum">${p ? brl2(p.cpm) : "—"}</b></div>
@@ -1676,21 +1756,33 @@ function paneObjetivo() {
 }
 
 function panePublico() {
-  const obj = OBJETIVOS.find(o => o.id === S.objetivo) || {};
-  const sug = S.objetivo === "venda" ? ["25-59", "classe-c"] : S.objetivo === "lancar" ? ["18-29", "classe-ab"] : ["todos"];
+  const grupo = (titulo, chave, itens, valor, nota) => `
+    <div class="pub-group">
+      <div class="pub-gh"><b>${titulo}</b><small>${nota}</small></div>
+      <div class="opts pub-opts">
+        ${itens.map(it => `<button type="button" class="opt ${valor === it.id ? "on" : ""}" data-pub="${chave}:${it.id}">
+          <b>${it.nome}</b><small>${it.sub}</small>
+        </button>`).join("")}
+      </div>
+    </div>`;
+
+  const resumo = resumoPublico(S.genero, S.faixa, S.renda);
   return `
   <div class="pane on">
     <h2>Quem você quer atingir?</h2>
-    <p class="sub">O mídia kit da Clube mostra em qual público cada programa lidera. Escolhendo aqui, o plano coloca o seu spot em quem realmente ouve esse público — não no horário mais caro por acaso.</p>
-    <div class="field">
-      <div class="opts" id="pub" style="grid-template-columns:repeat(auto-fill,minmax(186px,1fr))">
-        ${PUBLICOS.map(p => `<button type="button" class="opt ${S.publico === p.id ? "on" : ""}" data-pub="${p.id}">
-          <span style="font-size:17px">${p.ic}</span><b>${p.nome}</b><small>${p.sub}</small>
-          ${sug.indexOf(p.id) >= 0 && S.publico !== p.id ? `<span class="pub-sug">sugerido</span>` : ""}
-        </button>`).join("")}
-      </div>
-      <p class="note" style="margin-top:12px">Fonte: Kantar IBOPE Media, Lages, jun/2024 — o mesmo estudo do mídia kit.</p>
+    <p class="sub">Escolha por gênero, faixa etária e renda — um, dois ou os três. O plano procura os programas em que a rádio lidera nesse público, e evita os que falam com outro.</p>
+
+    ${grupo("Gênero", "ger", GENEROS, S.genero, "perfil dos ouvintes da Clube")}
+    ${grupo("Faixa etária", "fai", FAIXAS, S.faixa, "onde cada programa pega mais gente")}
+    ${grupo("Renda", "ren", RENDAS, S.renda, "classe econômica dos ouvintes")}
+
+    <div class="pub-resumo">
+      <span class="kicker">Seu público</span>
+      <b>${resumo || "Todo mundo — sem recorte"}</b>
+      ${resumo ? `<button type="button" class="btn btn-ghost btn-sm" data-pub="limpar:1">Limpar</button>` : ""}
     </div>
+    <p class="note">Fonte: Kantar IBOPE Media, Lages, jun/2024 — o mesmo estudo do mídia kit.</p>
+
     <div class="wz-foot">
       <button class="btn btn-ghost" data-step="2">Voltar</button>
       <span class="wz-hint">Passo 3 de 8</span><span class="sp"></span>
@@ -1763,20 +1855,21 @@ function optsPrograma() {
   // o segmento filtra o catálogo, MAS quem lidera no público escolhido entra
   // mesmo sendo de outro segmento: é exatamente onde o público está.
   const doSeg = programasDoSegmento(seg);
-  const doPublico = (S.publico && S.publico !== "todos")
-    ? programas().filter(p => p.ativo !== false && programaCasaPublico(p, S.publico) === 2)
+  const sel = { genero: S.genero, faixa: S.faixa, renda: S.renda };
+  const doPublico = temRecorte(S.genero, S.faixa, S.renda)
+    ? programas().filter(p => p.ativo !== false && casaPrograma(p, sel) === 2)
     : [];
   const uniao = doSeg.slice();
   doPublico.forEach(p => { if (!uniao.some(x => x.id === p.id)) uniao.push(p); });
   const lista = uniao.filter(p => !S.emissoras.length || S.emissoras.indexOf(p.emissora_id) >= 0);
   if (!lista.length) return `<div class="note">Nenhum programa cadastrado para o seu segmento nas rádios escolhidas. O executivo indica os melhores horários.</div>`;
   // o público manda: quem lidera naquele público vem primeiro
-  const ordem = lista.slice().sort((a, b) => notaAderencia(b, S.publico) - notaAderencia(a, S.publico));
+  const ordem = lista.slice().sort((a, b) => notaAderencia(b) - notaAderencia(a));
   return `<div class="opts" id="progs" style="grid-template-columns:repeat(auto-fill,minmax(238px,1fr))">
     ${ordem.map(p => {
       const e = EMISSORAS.find(x => x.id === p.emissora_id) || { nome: "—" };
       const on = S.programas.indexOf(p.id) >= 0;
-      const casa = programaCasaPublico(p, S.publico) === 2;
+      const casa = casaPrograma(p, { genero: S.genero, faixa: S.faixa, renda: S.renda }) === 2;
       return `<button type="button" class="opt prog-opt ${on ? "on" : ""}" data-prog="${p.id}">
         <span class="po-top">
           <b>${esc(p.nome)}</b>
@@ -1827,7 +1920,7 @@ function paneRadios() {
       return `<div class="sug-box">
         <div class="sug-h">
           <span class="kicker">Sugestão do plano</span>
-          <b>Quem mais adere ${S.publico && S.publico !== "todos" ? "ao público " + esc((PUBLICOS.find(x => x.id === S.publico) || {}).nome || "") : "ao seu segmento"}</b>
+          <b>Quem mais adere ${temRecorte(S.genero, S.faixa, S.renda) ? "ao seu público" : "ao seu segmento"}</b>
         </div>
         <div class="sug-list">
           ${sugs.map((p, i) => {
@@ -1854,7 +1947,7 @@ function paneRadios() {
     ${temRadio ? `<div class="field">
       <label>Programas (opcional)</label>
       <p style="font-size:12.5px;color:var(--muted);margin:-2px 0 10px">
-        Segmento <b>${esc((SEGMENTOS.find(x => x.id === S.segmento) || {}).nome || "—")}</b>${S.publico && S.publico !== "todos" ? ` · público <b>${esc((PUBLICOS.find(x => x.id === S.publico) || {}).nome || "")}</b>` : ""}.
+        Segmento <b>${esc((SEGMENTOS.find(x => x.id === S.segmento) || {}).nome || "—")}</b>${temRecorte(S.genero, S.faixa, S.renda) ? ` · público <b>${esc(resumoPublico(S.genero, S.faixa, S.renda))}</b>` : ""}.
         Quem lidera no seu público aparece primeiro, com a audiência do mídia kit. Sem escolha, o spot entra no horário de maior audiência.
       </p>
       ${optsPrograma()}
@@ -2095,7 +2188,7 @@ function viewProposta() {
       <div>
         <span class="pr-num">Pré-proposta ${esc(p.id)} · ${p.criado_em_br}</span>
         <h1>${esc(e.nome_negocio)}</h1>
-        <p>${esc(seg.nome)} em ${esc(e.cidade || pra.nome)} · objetivo: ${esc(obj.nome.toLowerCase())}${p.publico && p.publico !== "todos" ? " · público: " + esc((PUBLICOS.find(x => x.id === p.publico) || {}).nome || "") : ""} · ${esc(pra.nome)}</p>
+        <p>${esc(seg.nome)} em ${esc(e.cidade || pra.nome)} · objetivo: ${esc(obj.nome.toLowerCase())}${p.publicoTexto ? " · público: " + esc(p.publicoTexto) : ""} · ${esc(pra.nome)}</p>
         ${(p.emissoras && p.emissoras.length) || p.programas.length ? `<p style="margin-top:8px;font-size:12.5px;color:#C6CEDA">
           ${p.emissoras && p.emissoras.length ? `<b style="color:#fff">Rádios:</b> ${EMISSORAS.filter(x => p.emissoras.indexOf(x.id) >= 0).map(x => x.slug).join(" · ")}` : ""}
           ${p.programas.length ? ` &nbsp;·&nbsp; <b style="color:#fff">Programas:</b> ${p.programas.map(id => { const pr = programaPorId(id); return pr ? esc(pr.nome) : ""; }).filter(Boolean).join(" · ")}` : ""}
@@ -2451,7 +2544,7 @@ function gerarPlano() {
     obs: S.obs.trim(),
     emissoras: S.emissoras.slice(),
     programas: S.programas.slice(),
-    publico: S.publico,
+    publico: { genero: S.genero, faixa: S.faixa, renda: S.renda },
     canais: S.canais.slice()
   };
   const p = planejar(e);
@@ -2655,8 +2748,12 @@ document.addEventListener("click", (ev) => {
   if (t.dataset.seg) { S.segmento = t.dataset.seg; delete S._erroSeg; render(); return; }
   if (t.dataset.obj) { S.objetivo = t.dataset.obj; delete S._erroObj; render(); return; }
   if (t.dataset.pub) {
-    S.publico = t.dataset.pub;
-    // trocar o público reordena os programas: mantém só os que ainda valem
+    const [chave, val] = t.dataset.pub.split(":");
+    if (chave === "limpar") { S.genero = "todos"; S.faixa = "todas"; S.renda = "todas"; }
+    else if (chave === "ger") S.genero = val;
+    else if (chave === "fai") S.faixa = val;
+    else if (chave === "ren") S.renda = val;
+    // mudar o público reordena os programas: limpa a escolha manual
     S.programas = [];
     render();
     return;
