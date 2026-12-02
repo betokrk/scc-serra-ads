@@ -1647,6 +1647,31 @@ function planejar(entrada) {
       const re = itensOOH(alvo, regiaoId, entrada.ledPontos);
       if (re.length) {
         itens = itens.filter(i => i.canal !== "ooh").concat(re);
+        // fecha a diferença do LED: mais dias nos pontos, e o resto no rádio
+        let sobra = verba - itens.reduce((a2, i) => a2 + i.total, 0);
+        const led = itens.find(i => i.canal === "ooh");
+        if (sobra > 0.5 && led && led.led_pontos && led.led_pontos.length) {
+          const n = led.led_pontos.length;
+          const diasAtuais = Math.round(led.qtd / n);
+          const mais = Math.min(Math.floor(sobra / (130 * n)), 28 - diasAtuais);
+          if (mais > 0) {
+            led.qtd += mais * n; led.total += mais * n * 130;
+            led.impressoes += mais * n * (led.impressoes / Math.max(1, led.qtd - mais * n));
+            const dd = diasAtuais + mais;
+            led.produto = `LED · ${n} ${n > 1 ? "pontos" : "ponto"} × ${dd} ${dd > 1 ? "dias" : "dia"}`;
+            sobra = verba - itens.reduce((a2, i) => a2 + i.total, 0);
+          }
+        }
+        if (sobra > 0.5) {
+          const alvoR = itens.filter(i => i.canal === "radio" && !i.flex).sort((x, y) => y.total - x.total)[0];
+          if (alvoR) {
+            const impU = alvoR.qtd ? alvoR.impressoes / alvoR.qtd : 0;
+            const q = Math.floor(sobra / alvoR.preco);
+            if (q > 0) { alvoR.qtd += q; alvoR.total += q * alvoR.preco; alvoR.impressoes += impU * q; }
+            const resto = verba - itens.reduce((a2, i) => a2 + i.total, 0);
+            if (resto > 0.5) { alvoR.total += resto; }
+          }
+        }
       }
     }
   }
