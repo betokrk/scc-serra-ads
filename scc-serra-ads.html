@@ -376,6 +376,23 @@ pre.json{background:#0E1626;color:#C9D6E8;border-radius:11px;padding:16px;overfl
 .side-prod .kicker{color:#8B97AA}
 .side-prod .prod{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16);color:#DDE4EE}
 
+
+/* ---- público (passo 3) ---- */
+.pub-sug{position:absolute;top:9px;right:9px;font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#8A6A12;background:#FBEFC9;border-radius:5px;padding:2px 6px}
+#pub .opt{position:relative;text-align:left;align-items:flex-start;display:flex;flex-direction:column;gap:3px;padding-top:12px}
+#pub .opt b{font-size:13.5px;line-height:1.25}
+#pub .opt small{font-size:11px;color:var(--muted2);font-weight:600;line-height:1.3}
+
+/* ---- cartão de programa (passo 6) ---- */
+.prog-opt{display:flex;flex-direction:column;align-items:stretch;gap:5px;text-align:left}
+.po-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.po-top b{font-size:13px;line-height:1.22;letter-spacing:-.01em}
+.po-share{font-size:12.5px;font-weight:800;color:var(--ink);letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.po-meta{font-size:10.5px;color:var(--muted2);font-weight:600}
+.po-lider{font-size:10px;font-weight:800;color:#6B7280;background:#F1F3F6;border-radius:5px;padding:2px 6px;align-self:flex-start}
+.po-lider.casa{color:#12543A;background:#DFF5E8}
+.po-pub{font-size:9.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#8A6A12;background:#FBEFC9;border-radius:5px;padding:2px 6px;align-self:flex-start}
+
 @media print{
 @media print{
   .hdr,.ftr,.pr-side .box.pr-actions,.no-print{display:none!important}
@@ -482,16 +499,20 @@ const ORDEM_REGIOES = ["lages", "urubici", "saojoaquim", "serra"];
 const EMISSORAS = [
   { id: "clube", nome: "Rádio Clube 98.3", slug: "Clube 98.3", spot: 62, cor: "#1F5FA8",
     regioes: ["lages", "serra"],
-    imp: { lages: 7200, urubici: 0, saojoaquim: 0, serra: 7200 } },
+    imp: { lages: 4650, urubici: 0, saojoaquim: 0, serra: 4650 },
+    share: 44, ligadasMin: 12949, perfil: { sexo: { m: 54, f: 46 }, classe: { ab: 24, c: 58, de: 19 }, idade: { "10-24": 13, "25-59": 57, "60+": 30 } } },
   { id: "massa", nome: "Massa 92.1", slug: "Massa 92.1", spot: 48, cor: "#B23A48",
     regioes: ["lages", "serra"],
-    imp: { lages: 5000, urubici: 0, saojoaquim: 0, serra: 5000 } },
+    imp: { lages: 3400, urubici: 0, saojoaquim: 0, serra: 3400 },
+    share: 32, ligadasMin: 0, perfil: {} },
   { id: "nevasca", nome: "Nevasca 104.1", slug: "Nevasca 104.1", spot: 56, cor: "#2C7A6B",
     regioes: ["saojoaquim", "serra"],
-    imp: { lages: 0, urubici: 0, saojoaquim: 3900, serra: 3900 } },
+    imp: { lages: 0, urubici: 0, saojoaquim: 3900, serra: 3900 },
+    share: null, ligadasMin: 0, perfil: {} },
   { id: "gralha", nome: "Gralha 88.9", slug: "Gralha 88.9", spot: 34, cor: "#6B4E8F",
     regioes: ["urubici", "serra"],
-    imp: { lages: 0, urubici: 4800, saojoaquim: 0, serra: 4800 } }
+    imp: { lages: 0, urubici: 4800, saojoaquim: 0, serra: 4800 },
+    share: null, ligadasMin: 0, perfil: {} }
 ];
 
 /* painéis de LED disponíveis em cada região */
@@ -581,21 +602,112 @@ const MIN_CANAL = { radio: 700, portal: 600, podcast: 250, social: 250, ooh: 900
 const MENOR_UNIDADE = { radio: 350, portal: 900, podcast: 110, social: 800, ooh: 910 };
 const TETO_DIGITAL = 0.15;   // portal + podcast + redes nunca passam de 15%
 const MIN_EMISSORA = 300;
+/* spot 30″ — Tabela de Preços 2026 da Rádio Clube, rotativo/indeterminado 06h–19h.
+   É o preço de referência do plano; a negociação é do executivo. */
+const SPOT_30 = 222.50;
 
 /* ---------------------------------------------- programas por segmento
    O admin cadastra o programa, a emissora, os segmentos que ele atende
    e o preço do spot nele. O anunciante só vê os programas do segmento dele. */
+/* Programas REAIS do mídia kit da Clube (Kantar IBOPE, jun/2024).
+   share = % de audiência do programa; lider = público em que ele lidera.
+   preco = spot 30″ (tabela 2026, rotativo 06–19h = R$ 222,50; dentro do
+   programa usa o mesmo valor). audiencia = multiplicador de impacto. */
 const PROGRAMAS_PADRAO = [
-  { id: "pg-cl-1", nome: "Bom Dia Clube", emissora_id: "clube", segmentos: ["varejo", "servicos", "saude"], preco: 78, audiencia: 1.35, ativo: true },
-  { id: "pg-cl-2", nome: "Jornal do Meio-Dia", emissora_id: "clube", segmentos: ["agro", "industria", "imoveis", "veiculos"], preco: 84, audiencia: 1.30, ativo: true },
-  { id: "pg-cl-3", nome: "Clube da Tarde", emissora_id: "clube", segmentos: ["varejo", "gastronomia", "eventos"], preco: 66, audiencia: 1.12, ativo: true },
-  { id: "pg-ma-1", nome: "Manhã Massa", emissora_id: "massa", segmentos: ["gastronomia", "eventos", "varejo"], preco: 62, audiencia: 1.28, ativo: true },
-  { id: "pg-ma-2", nome: "Massa no Volante", emissora_id: "massa", segmentos: ["veiculos", "servicos"], preco: 58, audiencia: 1.18, ativo: true },
-  { id: "pg-ne-1", nome: "Nevasca Notícias", emissora_id: "nevasca", segmentos: ["agro", "industria", "educacao"], preco: 74, audiencia: 1.32, ativo: true },
-  { id: "pg-ne-2", nome: "Tarde da Nevasca", emissora_id: "nevasca", segmentos: ["varejo", "saude", "imoveis"], preco: 64, audiencia: 1.15, ativo: true },
-  { id: "pg-gr-1", nome: "Gralha na Serra", emissora_id: "gralha", segmentos: ["eventos", "gastronomia", "outro"], preco: 46, audiencia: 1.20, ativo: true },
-  { id: "pg-gr-2", nome: "Gralha Rural", emissora_id: "gralha", segmentos: ["agro"], preco: 48, audiencia: 1.25, ativo: true }
+  // ---- Clube · segunda a sexta
+  { id: "cl-alma", nome: "Alma Cabocla", emissora_id: "clube", dias: "seg-sab", horario: "5h–8h",
+    share: 65, lider: "", preco: 222, audiencia: 1.65, segmentos: ["agro", "varejo", "gastronomia"], ativo: true },
+  { id: "cl-jornal1", nome: "Jornal da Clube 1ª edição", emissora_id: "clube", dias: "seg-sab", horario: "8h–9h",
+    share: 62, lider: "", preco: 222, audiencia: 1.60, segmentos: ["varejo", "servicos", "saude", "imoveis", "veiculos"], ativo: true },
+  { id: "cl-cidade", nome: "Clube Cidade", emissora_id: "clube", dias: "seg-sex", horario: "9h–10h",
+    share: 50, lider: "", preco: 222, audiencia: 1.45, segmentos: ["servicos", "saude"], ativo: true },
+  { id: "cl-comunidade", nome: "Clube Comunidade", emissora_id: "clube", dias: "seg-sex", horario: "10h–12h",
+    share: 49.5, lider: "", preco: 222, audiencia: 1.44, segmentos: ["servicos", "saude", "varejo"], ativo: true },
+  { id: "cl-jornal2", nome: "Jornal da Clube 2ª edição", emissora_id: "clube", dias: "seg-sab", horario: "12h–13h",
+    share: 50, lider: "", preco: 222, audiencia: 1.45, segmentos: ["varejo", "servicos", "agro", "veiculos"], ativo: true },
+  { id: "cl-saude", nome: "Conexão Saúde", emissora_id: "clube", dias: "seg-sex", horario: "13h30–14h30",
+    share: null, lider: "", preco: 222, audiencia: 1.15, segmentos: ["saude", "servicos"], ativo: true },
+  { id: "cl-interativa", nome: "Clube Interativa", emissora_id: "clube", dias: "seg-sex", horario: "14h30–15h30",
+    share: 31, lider: "classe C", preco: 222, audiencia: 1.28, segmentos: ["varejo", "servicos", "gastronomia"], ativo: true },
+  { id: "cl-chimarreando", nome: "Chimarreando com a Clube", emissora_id: "clube", dias: "seg-sex", horario: "15h30–18h",
+    share: 30, lider: "60+ anos", preco: 222, audiencia: 1.30, segmentos: ["agro", "varejo", "saude", "gastronomia"], ativo: true },
+  { id: "cl-ave", nome: "Ave Maria", emissora_id: "clube", dias: "seg-sab", horario: "18h–18h15",
+    share: null, lider: "", preco: 222, audiencia: 1.10, segmentos: ["saude", "servicos"], ativo: true },
+  { id: "cl-corneta", nome: "A Hora da Corneta", emissora_id: "clube", dias: "seg-sex", horario: "18h15–20h",
+    share: 34, lider: "", preco: 222, audiencia: 1.35, segmentos: ["veiculos", "servicos", "varejo", "imoveis"], ativo: true },
+  { id: "cl-rodeio", nome: "Rodeio na Clube", emissora_id: "clube", dias: "seg-sex", horario: "20h–21h",
+    share: 21, lider: "", preco: 222, audiencia: 1.10, segmentos: ["gastronomia", "eventos", "veiculos"], ativo: true },
+  { id: "cl-show", nome: "Show da Clube", emissora_id: "clube", dias: "seg-sex", horario: "22h–0h",
+    share: 33, lider: "classe C e DE", preco: 222, audiencia: 1.30, segmentos: ["gastronomia", "eventos", "varejo"], ativo: true },
+  // ---- Clube · sábado
+  { id: "cl-sabado", nome: "Show do Sábado", emissora_id: "clube", dias: "sáb", horario: "9h–12h",
+    share: 54, lider: "", preco: 222, audiencia: 1.48, segmentos: ["varejo", "gastronomia", "eventos"], ativo: true },
+  { id: "cl-roda", nome: "Roda de Chimarrão", emissora_id: "clube", dias: "sáb", horario: "14h–18h",
+    share: 31, lider: "40–49 anos", preco: 222, audiencia: 1.28, segmentos: ["agro", "varejo", "gastronomia"], ativo: true },
+  { id: "cl-esquenta", nome: "Som do Esquenta", emissora_id: "clube", dias: "sáb", horario: "18h15–22h",
+    share: 39, lider: "classe AB", preco: 222, audiencia: 1.40, segmentos: ["eventos", "gastronomia", "varejo", "imoveis"], ativo: true },
+  // ---- Clube · domingo
+  { id: "cl-domingueiro", nome: "Domingueiro", emissora_id: "clube", dias: "dom", horario: "6h30–8h",
+    share: 46, lider: "", preco: 222, audiencia: 1.38, segmentos: ["agro", "varejo"], ativo: true },
+  { id: "cl-missa", nome: "Santa Missa", emissora_id: "clube", dias: "dom", horario: "8h–9h",
+    share: 64, lider: "", preco: 222, audiencia: 1.55, segmentos: ["saude", "servicos"], ativo: true },
+  { id: "cl-dom-especial", nome: "Domingo Especial", emissora_id: "clube", dias: "dom", horario: "9h–12h",
+    share: 46, lider: "", preco: 222, audiencia: 1.38, segmentos: ["varejo", "gastronomia"], ativo: true },
+  { id: "cl-tarde-serra", nome: "Tarde na Serra", emissora_id: "clube", dias: "dom", horario: "12h–16h",
+    share: 43.5, lider: "", preco: 222, audiencia: 1.36, segmentos: ["varejo", "gastronomia", "eventos"], ativo: true },
+  { id: "cl-jornada", nome: "Jornada Esportiva", emissora_id: "clube", dias: "dom", horario: "16h–18h",
+    share: 31, lider: "18–29 anos", preco: 222, audiencia: 1.30, segmentos: ["veiculos", "eventos", "gastronomia"], ativo: true },
+  { id: "cl-arena", nome: "Arena Clube", emissora_id: "clube", dias: "dom", horario: "16h–20h",
+    share: 29, lider: "40–49 anos", preco: 222, audiencia: 1.25, segmentos: ["veiculos", "eventos"], ativo: true },
+  { id: "cl-chapeu", nome: "Chapéu de Palha", emissora_id: "clube", dias: "dom", horario: "20h–21h",
+    share: 42, lider: "", preco: 222, audiencia: 1.32, segmentos: ["agro", "varejo"], ativo: true },
+  // ---- Massa (o kit da Clube não traz share; fica em branco)
+  { id: "ma-manha", nome: "Manhã Massa", emissora_id: "massa", dias: "seg-sex", horario: "7h–10h",
+    share: null, lider: "", preco: 48, audiencia: 1.28, segmentos: ["gastronomia", "eventos", "varejo"], ativo: true },
+  { id: "ma-volante", nome: "Massa no Volante", emissora_id: "massa", dias: "seg-sex", horario: "17h–19h",
+    share: null, lider: "", preco: 48, audiencia: 1.18, segmentos: ["veiculos", "servicos"], ativo: true },
+  // ---- demais emissoras
+  { id: "ne-noticias", nome: "Nevasca Notícias", emissora_id: "nevasca", dias: "seg-sex", horario: "7h–9h",
+    share: null, lider: "", preco: 56, audiencia: 1.32, segmentos: ["agro", "industria", "educacao"], ativo: true },
+  { id: "ne-tarde", nome: "Tarde da Nevasca", emissora_id: "nevasca", dias: "seg-sex", horario: "14h–16h",
+    share: null, lider: "", preco: 56, audiencia: 1.15, segmentos: ["varejo", "saude", "imoveis"], ativo: true },
+  { id: "gr-serra", nome: "Gralha na Serra", emissora_id: "gralha", dias: "seg-sex", horario: "8h–11h",
+    share: null, lider: "", preco: 34, audiencia: 1.20, segmentos: ["eventos", "gastronomia", "outro"], ativo: true },
+  { id: "gr-rural", nome: "Gralha Rural", emissora_id: "gralha", dias: "seg-sex", horario: "5h–7h",
+    share: null, lider: "", preco: 34, audiencia: 1.25, segmentos: ["agro"], ativo: true }
 ];
+
+/* públicos do mídia kit — o anunciante escolhe, o plano prioriza
+   os programas em que a rádio lidera naquele público */
+const PUBLICOS = [
+  { id: "todos", nome: "Todo mundo", ic: "👥", sub: "sem recorte de público" },
+  { id: "60", nome: "60+ anos", ic: "👴", sub: "Chimarreando, Santa Missa" },
+  { id: "40-49", nome: "40 a 49 anos", ic: "🧑", sub: "Roda de Chimarrão, Arena" },
+  { id: "25-59", nome: "25 a 59 anos", ic: "👨", sub: "maior fatia do público (57%)" },
+  { id: "18-29", nome: "18 a 29 anos", ic: "🧑‍🎤", sub: "Jornada Esportiva" },
+  { id: "classe-ab", nome: "Classe AB", ic: "💰", sub: "Som do Esquenta" },
+  { id: "classe-c", nome: "Classe C", ic: "🏠", sub: "maior público da rádio (58%)" },
+  { id: "classe-de", nome: "Classe DE", ic: "🧾", sub: "Show da Clube" },
+  { id: "mulheres", nome: "Mulheres", ic: "👩", sub: "46% dos ouvintes" },
+  { id: "homens", nome: "Homens", ic: "👨‍🔧", sub: "54% dos ouvintes" }
+];
+
+/* programa combina com o público? devolve 0..2 (2 = a rádio lidera nele) */
+function programaCasaPublico(prog, publicoId) {
+  if (!publicoId || publicoId === "todos" || !prog) return 1;
+  const lider = String(prog.lider || "").toLowerCase();
+  const mapa = {
+    "60": ["60+"],
+    "40-49": ["40–49", "40-49"],
+    "18-29": ["18–29", "18-29"],
+    "classe-ab": ["classe ab"],
+    "classe-c": ["classe c"],
+    "classe-de": ["classe c e de", "classe de"]
+  };
+  const alvos = mapa[publicoId] || [];
+  if (alvos.some(a => lider.indexOf(a) >= 0)) return 2;
+  return 1;
+}
 
 function programas() {
   const salvos = store.get("ads_programas", null);
@@ -750,6 +862,7 @@ function limitarMix(w) {
 }
 
 /* ---------------------------------------------- rádio */
+let publicoDaEntrada = "todos";   // o motor lê aqui: qual público o plano quer atingir
 function itensRadio(verba, regiaoId, emissorasSel, programasSel) {
   const disp = emissorasDaRegiao(regiaoId);
   if (!disp.length) return [];
@@ -765,14 +878,25 @@ function itensRadio(verba, regiaoId, emissorasSel, programasSel) {
 
   const progs = (programasSel || []).map(programaPorId).filter(Boolean);
   const itens = [];
+  const publico = publicoDaEntrada;
 
   lista.forEach(e => {
     const impBase = e.imp[regiaoId] || e.imp.serra || 5000;
-    const prog = progs.find(p => p.emissora_id === e.id) || null;
+    // programa escolhido; se não escolheu, o melhor do público NAQUELA emissora
+    let prog = progs.find(p => p.emissora_id === e.id) || null;
+    if (!prog && publico && publico !== "todos") {
+      const cands = programas()
+        .filter(p => p.ativo !== false && p.emissora_id === e.id)
+        .map(p => ({ p: p, nota: programaCasaPublico(p, publico) * 100 + (p.share || 0) }))
+        .sort((a, b) => b.nota - a.nota);
+      if (cands.length && cands[0].nota > 100) prog = cands[0].p;   // 2 = lidera no público
+    }
 
+    // TABELA 2026 da Clube: spot 30″ no rotativo 06–19h = R$ 222,50.
+    // Dentro do programa é esse mesmo valor; o rotativo é a mesma peça.
     const nobreVal = porEmissora * 0.42, rotVal = porEmissora * 0.58;
-    const pN = prog ? Math.round(prog.preco) : Math.round(e.spot * 1.15);
-    const pR = Math.round(e.spot * 0.90);
+    const pN = prog ? Math.round(prog.preco) : Math.round(SPOT_30);
+    const pR = Math.round(SPOT_30);
 
     let qN = Math.max(4, Math.floor(nobreVal / pN / 4) * 4);
     let qR = Math.max(4, Math.floor(rotVal / pR / 4) * 4);
@@ -784,17 +908,25 @@ function itensRadio(verba, regiaoId, emissorasSel, programasSel) {
       programa_id: prog ? prog.id : null,
       produto: prog ? ("Spot 30″ no programa " + prog.nome) : "Spot 30″ · horário nobre",
       qtd: qN, unidade: "inserção", preco: pN, total: qN * pN,
-      impressoes: qN * impBase * aud,
-      obs: prog ? "dentro do programa, com menção de apoio" : "6h–9h e 17h–19h"
+      impressoes: Math.round(qN * impBase * aud * afinidade(prog, publico)),
+      obs: prog ? ("dentro do programa" + (prog.lider ? " · líder em " + prog.lider : "")) : "6h–9h e 17h–19h"
     });
     itens.push({
       canal: "radio", emissora_id: e.id, emissora: e.nome, programa_id: null,
       produto: "Spot 30″ · rotativo", qtd: qR, unidade: "inserção",
-      preco: pR, total: qR * pR, impressoes: qR * impBase * 0.85,
+      preco: pR, total: qR * pR, impressoes: Math.round(qR * impBase * 0.85),
       obs: "ao longo da programação"
     });
   });
   return itens;
+}
+
+/* Quanto do público-alvo está naquele programa.
+   1 = neutro; 1,18 = a rádio lidera naquele público (fonte: mídia kit).
+   Nunca inventa número: se não há dado do público, fica 1. */
+function afinidade(prog, publico) {
+  if (!publico || publico === "todos" || !prog) return 1;
+  return programaCasaPublico(prog, publico) === 2 ? 1.18 : 1;
 }
 
 /* ---------------------------------------------- portal */
@@ -1033,7 +1165,10 @@ function planejar(entrada) {
   Object.keys(mix).forEach(canal => {
     const alvoCanal = mix[canal] * verba;
     let gerados = [];
-    if (canal === "radio") gerados = itensRadio(alvoCanal, regiaoId, entrada.emissoras, entrada.programas);
+    if (canal === "radio") {
+      publicoDaEntrada = entrada.publico || "todos";
+      gerados = itensRadio(alvoCanal, regiaoId, entrada.emissoras, entrada.programas);
+    }
     if (canal === "portal") gerados = itensPortal(alvoCanal, regiaoId);
     if (canal === "podcast") gerados = itensPodcast(alvoCanal, regiaoId);
     if (canal === "social") gerados = itensSocial(alvoCanal, regiaoId);
@@ -1171,6 +1306,7 @@ function planejar(entrada) {
     cobertura: alcance / pool,
     emissoras: (entrada.emissoras && entrada.emissoras.length) ? entrada.emissoras.slice() : null,
     programas: (entrada.programas || []).slice(),
+    publico: entrada.publico || "todos",
     canais: Object.keys(mix),
     pctDigital: pctDigital
   };
@@ -1191,6 +1327,7 @@ const S = {
   segmento: "",
   cidade: "",
   objetivo: "",
+  publico: "todos",        // público do mídia kit (60+, classe AB, 18-29...)
   abrangencia: "serra",
   budgetIdx: 9,
   verbaLivre: null,
@@ -1330,7 +1467,7 @@ function viewHome() {
 /* =========================================================
    WIZARD
    ========================================================= */
-const PASSOS = ["Negócio", "Objetivo", "Região", "Canais", "Rádio e LED", "Verba", "Contato"];
+const PASSOS = ["Negócio", "Objetivo", "Público", "Região", "Canais", "Programas", "Verba", "Contato"];
 
 function side() {
   // a verba só aparece quando ele chega no passo de escolher o valor (e na proposta)
@@ -1338,7 +1475,7 @@ function side() {
   const verba = verbaAtual();
   const pra = ESCOPOS[S.abrangencia];
   const obj = OBJETIVOS.find(o => o.id === S.objetivo);
-  const p = S.objetivo ? planejar({ budget: verba, abrangencia: S.abrangencia, objetivo: S.objetivo, prazo: S.prazo, emissoras: S.emissoras, programas: S.programas, canais: S.canais }) : null;
+  const p = S.objetivo ? planejar({ budget: verba, abrangencia: S.abrangencia, objetivo: S.objetivo, publico: S.publico, prazo: S.prazo, emissoras: S.emissoras, programas: S.programas, canais: S.canais }) : null;
   const mix = p ? p.dist : null;
   // sem percentual: o anunciante vê só o que está comprando
   // guarda o CANAL (preciso do nome e da cor); antes guardava o nome e dava "undefined"
@@ -1352,6 +1489,7 @@ function side() {
     <div class="side-rows">
       <div class="side-row"><span>Praça</span><b>${pra.nome}</b></div>
       <div class="side-row"><span>Objetivo</span><b>${obj ? obj.nome : "—"}</b></div>
+      ${S.publico && S.publico !== "todos" ? `<div class="side-row"><span>Público</span><b>${esc((PUBLICOS.find(x => x.id === S.publico) || {}).nome || "")}</b></div>` : ""}
       <div class="side-row"><span>Alcance estimado</span><b class="tnum">${p ? num(p.alcance) : "—"}</b></div>
       <div class="side-row"><span>Frequência média</span><b class="tnum">${p ? p.frequencia.toFixed(1) + "×" : "—"}</b></div>
       <div class="side-row"><span>CPM</span><b class="tnum">${p ? brl2(p.cpm) : "—"}</b></div>
@@ -1440,7 +1578,7 @@ function paneNegocio() {
       </datalist>
     </div>
     <div class="wz-foot">
-      <span class="wz-hint">Passo 1 de 7</span><span class="sp"></span>
+      <span class="wz-hint">Passo 1 de 8</span><span class="sp"></span>
       <button class="btn btn-gold" data-step="2">Continuar</button>
     </div>
   </div>`;
@@ -1457,8 +1595,32 @@ function paneObjetivo() {
     </div>
     <div class="wz-foot">
       <button class="btn btn-ghost" data-step="1">Voltar</button>
-      <span class="wz-hint">Passo 2 de 7</span><span class="sp"></span>
+      <span class="wz-hint">Passo 2 de 8</span><span class="sp"></span>
       <button class="btn btn-gold" data-step="3">Continuar</button>
+    </div>
+  </div>`;
+}
+
+function panePublico() {
+  const obj = OBJETIVOS.find(o => o.id === S.objetivo) || {};
+  const sug = S.objetivo === "venda" ? ["25-59", "classe-c"] : S.objetivo === "lancar" ? ["18-29", "classe-ab"] : ["todos"];
+  return `
+  <div class="pane on">
+    <h2>Quem você quer atingir?</h2>
+    <p class="sub">O mídia kit da Clube mostra em qual público cada programa lidera. Escolhendo aqui, o plano coloca o seu spot em quem realmente ouve esse público — não no horário mais caro por acaso.</p>
+    <div class="field">
+      <div class="opts" id="pub" style="grid-template-columns:repeat(auto-fill,minmax(186px,1fr))">
+        ${PUBLICOS.map(p => `<button type="button" class="opt ${S.publico === p.id ? "on" : ""}" data-pub="${p.id}">
+          <span style="font-size:17px">${p.ic}</span><b>${p.nome}</b><small>${p.sub}</small>
+          ${sug.indexOf(p.id) >= 0 && S.publico !== p.id ? `<span class="pub-sug">sugerido</span>` : ""}
+        </button>`).join("")}
+      </div>
+      <p class="note" style="margin-top:12px">Fonte: Kantar IBOPE Media, Lages, jun/2024 — o mesmo estudo do mídia kit.</p>
+    </div>
+    <div class="wz-foot">
+      <button class="btn btn-ghost" data-step="2">Voltar</button>
+      <span class="wz-hint">Passo 3 de 8</span><span class="sp"></span>
+      <button class="btn btn-gold" data-step="4">Continuar</button>
     </div>
   </div>`;
 }
@@ -1470,9 +1632,9 @@ function paneEscopo() {
     <p class="sub">O plano só mostra as rádios e os painéis de LED que existem na região escolhida. Nada acima da Serra Catarinense.</p>
     <div class="field"><div class="opts" id="esc">${optsEscopo()}</div></div>
     <div class="wz-foot">
-      <button class="btn btn-ghost" data-step="2">Voltar</button>
-      <span class="wz-hint">Passo 3 de 7</span><span class="sp"></span>
-      <button class="btn btn-gold" data-step="4">Continuar</button>
+      <button class="btn btn-ghost" data-step="3">Voltar</button>
+      <span class="wz-hint">Passo 4 de 8</span><span class="sp"></span>
+      <button class="btn btn-gold" data-step="5">Continuar</button>
     </div>
   </div>`;
 }
@@ -1496,9 +1658,9 @@ function paneCanais() {
     </div>
     <div class="note">Portal, podcast e redes sociais juntos ficam limitados a <b>15%</b> do investimento — o restante vai para rádio e LED, que é o que dá alcance na região.${digital && !S.canais.some(c => c === "radio" || c === "ooh") ? " <b style='color:#B8871A'>Sem rádio e sem LED não há teto: o plano fica 100% digital.</b>" : ""}</div>
     <div class="wz-foot">
-      <button class="btn btn-ghost" data-step="3">Voltar</button>
-      <span class="wz-hint">Passo 4 de 7</span><span class="sp"></span>
-      <button class="btn btn-gold" data-step="5">Continuar</button>
+      <button class="btn btn-ghost" data-step="4">Voltar</button>
+      <span class="wz-hint">Passo 5 de 8</span><span class="sp"></span>
+      <button class="btn btn-gold" data-step="6">Continuar</button>
     </div>
   </div>`;
 }
@@ -1524,15 +1686,35 @@ function optsEmissora() {
 
 function optsPrograma() {
   const seg = S.segmento;
-  const lista = programasDoSegmento(seg).filter(p => !S.emissoras.length || S.emissoras.indexOf(p.emissora_id) >= 0);
+  // o segmento filtra o catálogo, MAS quem lidera no público escolhido entra
+  // mesmo sendo de outro segmento: é exatamente onde o público está.
+  const doSeg = programasDoSegmento(seg);
+  const doPublico = (S.publico && S.publico !== "todos")
+    ? programas().filter(p => p.ativo !== false && programaCasaPublico(p, S.publico) === 2)
+    : [];
+  const uniao = doSeg.slice();
+  doPublico.forEach(p => { if (!uniao.some(x => x.id === p.id)) uniao.push(p); });
+  const lista = uniao.filter(p => !S.emissoras.length || S.emissoras.indexOf(p.emissora_id) >= 0);
   if (!lista.length) return `<div class="note">Nenhum programa cadastrado para o seu segmento nas rádios escolhidas. O executivo indica os melhores horários.</div>`;
-  return `<div class="opts" id="progs" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">
-    ${lista.map(p => {
+  // o público manda: quem lidera naquele público vem primeiro
+  const ordem = lista.slice().sort((a, b) => {
+    const da = programaCasaPublico(a, S.publico) * 100 + (a.share || 0);
+    const dbb = programaCasaPublico(b, S.publico) * 100 + (b.share || 0);
+    return dbb - da;
+  });
+  return `<div class="opts" id="progs" style="grid-template-columns:repeat(auto-fill,minmax(238px,1fr))">
+    ${ordem.map(p => {
       const e = EMISSORAS.find(x => x.id === p.emissora_id) || { nome: "—" };
       const on = S.programas.indexOf(p.id) >= 0;
-      return `<button type="button" class="opt ${on ? "on" : ""}" data-prog="${p.id}">
-        <b>${esc(p.nome)}</b>
-        <small>${esc(e.nome)}</small>
+      const casa = programaCasaPublico(p, S.publico) === 2;
+      return `<button type="button" class="opt prog-opt ${on ? "on" : ""}" data-prog="${p.id}">
+        <span class="po-top">
+          <b>${esc(p.nome)}</b>
+          ${p.share ? `<span class="po-share">${String(p.share).replace(".", ",")}%</span>` : ""}
+        </span>
+        <span class="po-meta">${esc(e.slug)} · ${esc(p.dias || "")} ${esc(p.horario || "")}</span>
+        ${p.lider ? `<span class="po-lider ${casa ? "casa" : ""}">👑 líder em ${esc(p.lider)}</span>` : ""}
+        ${casa && (p.segmentos || []).indexOf(seg) < 0 ? `<span class="po-pub">entrou pelo seu público</span>` : ""}
       </button>`;
     }).join("")}
   </div>`;
@@ -1543,7 +1725,7 @@ function paneRadios() {
   const temRadio = canais.indexOf("radio") >= 0;
   return `
   <div class="pane on">
-    <h2>${temRadio ? "Em quais rádios você quer aparecer?" : "Rádio e painel de LED"}</h2>
+    <h2>${temRadio ? "Em quais rádios e programas você quer aparecer?" : "Rádio e painel de LED"}</h2>
     <p class="sub">${temRadio
       ? "Escolha uma ou mais emissoras de " + ESCOPOS[S.abrangencia].nome + ". Se não escolher, o plano usa as recomendadas para a sua verba."
       : "Você não marcou rádio no passo anterior. Confira o painel de LED abaixo ou volte e inclua a rádio."}</p>
@@ -1557,14 +1739,17 @@ function paneRadios() {
       <button type="button" class="btn btn-ghost btn-sm" data-emis-auto="1" style="margin-top:10px">Usar a recomendação automática</button>
     </div>` : ""}
     ${temRadio ? `<div class="field">
-      <label>Programa (opcional)</label>
-      <p style="font-size:12.5px;color:var(--muted);margin:-2px 0 10px">Programas do segmento <b>${esc((SEGMENTOS.find(x => x.id === S.segmento) || {}).nome || "—")}</b>. Sem escolha, o spot entra no horário de maior audiência.</p>
+      <label>Programas (opcional)</label>
+      <p style="font-size:12.5px;color:var(--muted);margin:-2px 0 10px">
+        Segmento <b>${esc((SEGMENTOS.find(x => x.id === S.segmento) || {}).nome || "—")}</b>${S.publico && S.publico !== "todos" ? ` · público <b>${esc((PUBLICOS.find(x => x.id === S.publico) || {}).nome || "")}</b>` : ""}.
+        Quem lidera no seu público aparece primeiro, com a audiência do mídia kit. Sem escolha, o spot entra no horário de maior audiência.
+      </p>
       ${optsPrograma()}
     </div>` : ""}
     <div class="wz-foot">
-      <button class="btn btn-ghost" data-step="4">Voltar</button>
-      <span class="wz-hint">Passo 5 de 7</span><span class="sp"></span>
-      <button class="btn btn-gold" data-step="6">Continuar</button>
+      <button class="btn btn-ghost" data-step="5">Voltar</button>
+      <span class="wz-hint">Passo 6 de 8</span><span class="sp"></span>
+      <button class="btn btn-gold" data-step="7">Continuar</button>
     </div>
   </div>`;
 }
@@ -1688,9 +1873,9 @@ function paneVerba() {
       <input id="f-inicio" type="date" value="${esc(S.inicio)}">
     </div>
     <div class="wz-foot">
-      <button class="btn btn-ghost" data-step="5">Voltar</button>
-      <span class="wz-hint">Passo 6 de 7</span><span class="sp"></span>
-      <button class="btn btn-gold" data-step="7">Continuar</button>
+      <button class="btn btn-ghost" data-step="6">Voltar</button>
+      <span class="wz-hint">Passo 7 de 8</span><span class="sp"></span>
+      <button class="btn btn-gold" data-step="8">Continuar</button>
     </div>
   </div>`;
 }
@@ -1721,8 +1906,8 @@ function paneContato() {
     </div>
     ${S._erroContato ? `<div style="color:#D64545;font-size:12.5px;font-weight:700;margin:-6px 0 12px">Informe nome e WhatsApp com DDD.</div>` : ""}
     <div class="wz-foot" style="border-top:none;padding-top:4px">
-      <button class="btn btn-ghost" data-step="6">Voltar</button>
-      <span class="wz-hint">Passo 7 de 7</span><span class="sp"></span>
+      <button class="btn btn-ghost" data-step="7">Voltar</button>
+      <span class="wz-hint">Passo 8 de 8</span><span class="sp"></span>
       <button class="btn btn-gold btn-lg" data-gerar="1">Ver minha pré-proposta</button>
     </div>
     <div class="note" style="text-align:right">Investimento informado: <b class="tnum wz-note-verba">${brl(verba)}/mês</b> · ${S.prazo} ${S.prazo > 1 ? "meses" : "mês"}</div>
@@ -1730,8 +1915,8 @@ function paneContato() {
 }
 
 function viewWizard() {
-  const panes = [paneNegocio, paneObjetivo, paneEscopo, paneCanais, paneRadios, paneVerba, paneContato];
-  const pct = (S.step / 7) * 100;
+  const panes = [paneNegocio, paneObjetivo, panePublico, paneEscopo, paneCanais, paneRadios, paneVerba, paneContato];
+  const pct = (S.step / 8) * 100;
   return `
   <section class="wz">
     <div class="wz-head">
@@ -1797,7 +1982,7 @@ function viewProposta() {
       <div>
         <span class="pr-num">Pré-proposta ${esc(p.id)} · ${p.criado_em_br}</span>
         <h1>${esc(e.nome_negocio)}</h1>
-        <p>${esc(seg.nome)} em ${esc(e.cidade || pra.nome)} · objetivo: ${esc(obj.nome.toLowerCase())} · ${esc(pra.nome)}</p>
+        <p>${esc(seg.nome)} em ${esc(e.cidade || pra.nome)} · objetivo: ${esc(obj.nome.toLowerCase())}${p.publico && p.publico !== "todos" ? " · público: " + esc((PUBLICOS.find(x => x.id === p.publico) || {}).nome || "") : ""} · ${esc(pra.nome)}</p>
         ${(p.emissoras && p.emissoras.length) || p.programas.length ? `<p style="margin-top:8px;font-size:12.5px;color:#C6CEDA">
           ${p.emissoras && p.emissoras.length ? `<b style="color:#fff">Rádios:</b> ${EMISSORAS.filter(x => p.emissoras.indexOf(x.id) >= 0).map(x => x.slug).join(" · ")}` : ""}
           ${p.programas.length ? ` &nbsp;·&nbsp; <b style="color:#fff">Programas:</b> ${p.programas.map(id => { const pr = programaPorId(id); return pr ? esc(pr.nome) : ""; }).filter(Boolean).join(" · ")}` : ""}
@@ -2153,6 +2338,7 @@ function gerarPlano() {
     obs: S.obs.trim(),
     emissoras: S.emissoras.slice(),
     programas: S.programas.slice(),
+    publico: S.publico,
     canais: S.canais.slice()
   };
   const p = planejar(e);
@@ -2334,7 +2520,7 @@ function render() {
 }
 
 document.addEventListener("click", (ev) => {
-  const t = ev.target.closest("[data-go],[data-step],[data-seg],[data-obj],[data-esc],[data-emis],[data-emis-auto],[data-prog],[data-canal],[data-canal-auto],[data-verba],[data-prazo],[data-gerar],[data-enviar],[data-imprimir],[data-lead],[data-copiar],[data-status],[data-fechar],[data-atualizar],[data-adm-prog],[data-prog-novo],[data-prog-salvar],[data-prog-excluir],[data-adm-seg],[data-go-adm],[data-exec-salvar]");
+  const t = ev.target.closest("[data-go],[data-step],[data-seg],[data-obj],[data-pub],[data-esc],[data-emis],[data-emis-auto],[data-prog],[data-canal],[data-canal-auto],[data-verba],[data-prazo],[data-gerar],[data-enviar],[data-imprimir],[data-lead],[data-copiar],[data-status],[data-fechar],[data-atualizar],[data-adm-prog],[data-prog-novo],[data-prog-salvar],[data-prog-excluir],[data-adm-seg],[data-go-adm],[data-exec-salvar]");
   if (!t) return;
 
   if (t.dataset.fechar) { $("#modal").classList.remove("on"); return; }
@@ -2355,6 +2541,13 @@ document.addEventListener("click", (ev) => {
   }
   if (t.dataset.seg) { S.segmento = t.dataset.seg; delete S._erroSeg; render(); return; }
   if (t.dataset.obj) { S.objetivo = t.dataset.obj; delete S._erroObj; render(); return; }
+  if (t.dataset.pub) {
+    S.publico = t.dataset.pub;
+    // trocar o público reordena os programas: mantém só os que ainda valem
+    S.programas = [];
+    render();
+    return;
+  }
   if (t.dataset.esc) {
     S.abrangencia = t.dataset.esc;
     // mantém só emissoras e canais que existem na nova região
@@ -2605,7 +2798,7 @@ function validarPasso(n) {
     if (!S.objetivo) { S._erroObj = true; render(); toast("Escolha um objetivo."); return false; }
     return true;
   }
-  if (n === 4) {
+  if (n === 5) {
     const disp = canaisDaRegiao(S.abrangencia);
     const usar = S.canais.length ? S.canais : disp;
     if (!usar.length) { S._erroCanal = true; render(); toast("Escolha pelo menos um canal."); return false; }
@@ -2620,7 +2813,7 @@ function validarPasso(n) {
     delete S._erroCanal; delete S._msgCanal;
     return true;
   }
-  if (n === 5) {
+  if (n === 6) {
     const canais = S.canais.length ? S.canais : canaisDaRegiao(S.abrangencia);
     if (canais.indexOf("radio") >= 0) {
       const ids = S.emissoras.length ? S.emissoras : recomendadas(verbaAtual(), S.abrangencia);
@@ -2630,8 +2823,8 @@ function validarPasso(n) {
     }
     return true;
   }
-  if (n === 6) return true;   // verba: sempre válida (faixa fixa do slider)
-  if (n === 7) {
+  if (n === 7) return true;   // verba: sempre válida (faixa fixa do slider)
+  if (n === 8) {
     S.contato.nome = ($("#f-pnome") ? $("#f-pnome").value : S.contato.nome) || "";
     S.contato.whatsapp = ($("#f-fone") ? $("#f-fone").value : S.contato.whatsapp) || "";
     S.contato.email = ($("#f-email") ? $("#f-email").value : S.contato.email) || "";
